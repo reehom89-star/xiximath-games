@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>📚 文学知识大挑战</title>
+<style>
+:root {
+  --ink: #2c2c2c;
+  --paper: #fdf5e6;
+  --gold: #b8860b;
+  --red: #c0392b;
+  --jade: #2e8b57;
+  --light-gold: #f0e6d3;
+  --border: #d4c5a9;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'STKaiti', 'KaiTi', '楷体', 'Noto Serif SC', 'SimSun', '宋体', serif;
+  background: #f5ecd7;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, rgba(184,134,11,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(46,139,87,0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(192,57,43,0.04) 0%, transparent 50%);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+/* 卷轴容器 */
+.scroll-container {
+  width: 100%;
+  max-width: 720px;
+  position: relative;
+}
+.scroll-top, .scroll-bottom {
+  height: 24px;
+  background: linear-gradient(to bottom, #8b4513, #a0522d 40%, #6b3410 60%, #8b4513);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  position: relative;
+  z-index: 2;
+}
+.scroll-top::after, .scroll-bottom::after {
+  content: '';
+  position: absolute;
+  left: 8px; right: 8px;
+  top: 4px; bottom: 4px;
+  border-radius: 8px;
+  background: linear-gradient(to bottom, #c4945a, #a0724a);
+}
+.scroll-body {
+  background: linear-gradient(to bottom, #fef9ef, #fdf5e6 5%, #fdf5e6 95%, #fef9ef);
+  border-left: 3px solid #c4945a;
+  border-right: 3px solid #c4945a;
+  padding: 30px 36px;
+  position: relative;
+  z-index: 1;
+  min-height: 500px;
+  box-shadow: inset 0 0 30px rgba(139,69,19,0.08);
+}
+.scroll-body::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: rgba(139,69,19,0.06);
+  pointer-events: none;
+}
+
+/* 标题 */
+.game-title {
+  text-align: center;
+  margin-bottom: 10px;
+}
+.game-title h1 {
+  font-size: 2.4em;
+  color: var(--ink);
+  letter-spacing: 4px;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+}
+.game-title .subtitle {
+  font-size: 0.95em;
+  color: #8b7355;
+  letter-spacing: 2px;
+  margin-top: 4px;
+}
+
+/* 印章装饰 */
+.seal {
+  display: inline-block;
+  border: 3px solid var(--red);
+  color: var(--red);
+  padding: 4px 8px;
+  font-size: 0.85em;
+  letter-spacing: 2px;
+  transform: rotate(-8deg);
+  margin: 10px 0;
+  font-weight: bold;
+}
+
+/* 分隔线 */
+.divider {
+  text-align: center;
+  margin: 16px 0;
+  color: var(--gold);
+  font-size: 1.2em;
+  letter-spacing: 4px;
+  user-select: none;
+}
+
+/* 按钮 */
+.btn {
+  display: inline-block;
+  padding: 12px 32px;
+  border: 2px solid var(--gold);
+  background: linear-gradient(to bottom, #fdf5e6, #f0e6d3);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1.1em;
+  letter-spacing: 3px;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: all 0.3s;
+  text-decoration: none;
+  position: relative;
+  overflow: hidden;
+}
+.btn:hover {
+  background: linear-gradient(to bottom, #f0e6d3, #e8d8b8);
+  border-color: #9a7209;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(184,134,11,0.2);
+}
+.btn:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+.btn.primary {
+  background: linear-gradient(to bottom, #8b0000, #a52a2a);
+  color: #fdf5e6;
+  border-color: #6b0000;
+}
+.btn.primary:hover {
+  background: linear-gradient(to bottom, #a52a2a, #b22222);
+}
+.btn.small {
+  padding: 8px 20px;
+  font-size: 0.95em;
+  letter-spacing: 2px;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* 分类选择 */
+.category-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 20px 0;
+}
+.category-card {
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 20px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  background: rgba(255,255,255,0.5);
+  position: relative;
+}
+.category-card:hover {
+  border-color: var(--gold);
+  background: rgba(255,255,255,0.8);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(184,134,11,0.15);
+}
+.category-card.selected {
+  border-color: var(--gold);
+  background: var(--light-gold);
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.category-card .icon {
+  font-size: 2.4em;
+  display: block;
+  margin-bottom: 6px;
+}
+.category-card .name {
+  font-size: 1.1em;
+  letter-spacing: 2px;
+  color: var(--ink);
+}
+.category-card .desc {
+  font-size: 0.8em;
+  color: #999;
+  margin-top: 4px;
+}
+
+/* 综合模式大卡 */
+.category-card.all-mode {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, rgba(184,134,11,0.08), rgba(192,57,43,0.06));
+  border-color: var(--gold);
+}
+.category-card.all-mode:hover {
+  background: linear-gradient(135deg, rgba(184,134,11,0.15), rgba(192,57,43,0.12));
+}
+
+/* 难度选择 */
+.difficulty-selector {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin: 16px 0;
+}
+.diff-btn {
+  padding: 8px 20px;
+  border: 2px solid var(--border);
+  border-radius: 20px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.95em;
+  background: rgba(255,255,255,0.4);
+  transition: all 0.3s;
+  letter-spacing: 2px;
+}
+.diff-btn:hover {
+  border-color: var(--gold);
+}
+.diff-btn.selected {
+  background: var(--gold);
+  color: white;
+  border-color: var(--gold);
+}
+
+/* 题目卡片 */
+.question-card {
+  text-align: center;
+  padding: 20px 0;
+  animation: fadeIn 0.4s ease;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.question-type-badge {
+  display: inline-block;
+  padding: 3px 14px;
+  border-radius: 12px;
+  font-size: 0.8em;
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+  color: white;
+}
+.badge-pinyin  { background: #8e44ad; }
+.badge-poem    { background: #2e8b57; }
+.badge-literary{ background: #c0392b; }
+.badge-history { background: #d35400; }
+.badge-idiom   { background: #2980b9; }
+
+.question-text {
+  font-size: 1.6em;
+  letter-spacing: 3px;
+  line-height: 1.8;
+  color: var(--ink);
+  margin: 16px 0;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.question-text .highlight {
+  color: var(--red);
+  font-weight: bold;
+  border-bottom: 2px dashed var(--red);
+  padding: 0 4px;
+}
+.question-text .blank {
+  display: inline-block;
+  width: 80px;
+  border-bottom: 2px solid var(--ink);
+  margin: 0 6px;
+  color: var(--red);
+  font-weight: bold;
+}
+
+/* 选项 */
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 20px 0;
+}
+.option-btn {
+  padding: 14px 12px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 1.05em;
+  letter-spacing: 2px;
+  background: rgba(255,255,255,0.5);
+  transition: all 0.25s;
+  text-align: center;
+  position: relative;
+}
+.option-btn:hover {
+  border-color: var(--gold);
+  background: rgba(255,255,255,0.85);
+  transform: translateY(-1px);
+}
+.option-btn.correct {
+  background: #d4edda !important;
+  border-color: #28a745 !important;
+  color: #155724 !important;
+  animation: pulse 0.5s;
+}
+.option-btn.wrong {
+  background: #f8d7da !important;
+  border-color: #dc3545 !important;
+  color: #721c24 !important;
+  animation: shake 0.5s;
+}
+.option-btn.show-correct {
+  border-color: #28a745 !important;
+  background: #e6f9e8 !important;
+}
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+/* 判断对错按钮 */
+.tf-options {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin: 20px 0;
+}
+.tf-btn {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  font-family: inherit;
+  font-size: 1.6em;
+  letter-spacing: 3px;
+  cursor: pointer;
+  transition: all 0.3s;
+  background: rgba(255,255,255,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tf-btn:hover {
+  transform: scale(1.08);
+}
+.tf-btn.btn-true:hover  { border-color: #28a745; background: #d4edda; }
+.tf-btn.btn-false:hover { border-color: #dc3545; background: #f8d7da; }
+.tf-btn.correct { background: #d4edda !important; border-color: #28a745 !important; }
+.tf-btn.wrong   { background: #f8d7da !important; border-color: #dc3545 !important; }
+
+/* HUD */
+.hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+  font-size: 0.95em;
+  letter-spacing: 2px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hud-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hud-item .label {
+  color: #999;
+}
+.hud-item .value {
+  color: var(--ink);
+  font-weight: bold;
+  font-size: 1.1em;
+}
+.hearts {
+  color: var(--red);
+  font-size: 1.2em;
+  letter-spacing: 2px;
+}
+.combo-text {
+  color: var(--gold);
+  font-weight: bold;
+  font-size: 0.9em;
+  animation: pulse 0.8s infinite;
+}
+
+/* 进度条 */
+.progress-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  margin: 10px 0;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(to right, var(--gold), #daa520);
+  border-radius: 3px;
+  transition: width 0.4s ease;
+}
+
+/* 结果页 */
+.result-icon {
+  font-size: 4em;
+  text-align: center;
+  margin: 16px 0;
+  animation: bounceIn 0.6s;
+}
+@keyframes bounceIn {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+.result-score {
+  font-size: 3em;
+  text-align: center;
+  color: var(--gold);
+  font-weight: bold;
+  letter-spacing: 4px;
+}
+.result-detail {
+  text-align: center;
+  color: #8b7355;
+  letter-spacing: 2px;
+  margin: 10px 0;
+  line-height: 2;
+}
+.stars {
+  text-align: center;
+  font-size: 2em;
+  letter-spacing: 6px;
+  margin: 10px 0;
+}
+.review-list {
+  max-height: 300px;
+  overflow-y: auto;
+  margin: 16px 0;
+  padding: 0 8px;
+}
+.review-item {
+  padding: 10px;
+  margin: 6px 0;
+  border-radius: 6px;
+  font-size: 0.9em;
+  letter-spacing: 1px;
+  line-height: 1.6;
+}
+.review-item.correct-r {
+  background: #d4edda;
+  border-left: 3px solid #28a745;
+}
+.review-item.wrong-r {
+  background: #f8d7da;
+  border-left: 3px solid #dc3545;
+}
+
+/* 浮动提示 */
+.toast {
+  position: fixed;
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 24px;
+  border-radius: 20px;
+  font-family: inherit;
+  font-size: 1em;
+  letter-spacing: 3px;
+  z-index: 999;
+  animation: toastIn 0.4s ease, toastOut 0.4s 1.6s ease forwards;
+  pointer-events: none;
+}
+.toast.good { background: #d4edda; color: #155724; border: 2px solid #28a745; }
+.toast.bad  { background: #f8d7da; color: #721c24; border: 2px solid #dc3545; }
+@keyframes toastIn  { from { opacity: 0; top: 0; } to { opacity: 1; top: 30px; } }
+@keyframes toastOut { to { opacity: 0; top: -10px; } }
+
+/* 响应式 */
+@media (max-width: 500px) {
+  .scroll-body { padding: 20px 16px; }
+  .game-title h1 { font-size: 1.6em; }
+  .question-text { font-size: 1.2em; }
+  .options-grid { grid-template-columns: 1fr; }
+  .category-grid { grid-template-columns: 1fr; }
+  .option-btn { font-size: 0.95em; padding: 12px 10px; }
+  .tf-btn { width: 80px; height: 80px; font-size: 1.2em; }
+}
+
+/* 滚动条 */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="scroll-container">
+  <div class="scroll-top"></div>
+  <div class="scroll-body" id="gameArea">
+    <!-- JS动态填充 -->
+  </div>
+  <div class="scroll-bottom"></div>
+</div>
+
+<script>
+// ========== 题库 ==========
+const QUESTION_BANK = {
+  pinyin: {
+    label: '拼音辨字',
+    icon: '🔤',
+    badge: 'badge-pinyin',
+    easy: [
+      { q: '"和面"中"和"的正确读音是？', opts: ['hé', 'huó', 'huò', 'hè'], ans: 1, explain: '"和面"的"和"读 huó，意为揉合面粉。' },
+      { q: '"模样"的"模"怎么读？', opts: ['mó', 'mú', 'mō', 'mò'], ans: 1, explain: '"模样"的"模"读 mú。' },
+      { q: '"大夫"（医生）中"大"的读音？', opts: ['dà', 'dài', 'dá', 'tài'], ans: 1, explain: '"大夫"指医生时读 dàifu。' },
+      { q: '"便宜"的"便"怎么读？', opts: ['biàn', 'pián', 'biǎn', 'piān'], ans: 1, explain: '"便宜"的"便"读 pián。' },
+      { q: '选出"创伤"的正确读音', opts: ['chuàng shāng', 'chuāng shāng', 'chuǎng shāng', 'chuáng shāng'], ans: 1, explain: '"创伤"读 chuāng shāng。' },
+    ],
+    medium: [
+      { q: '"自怨自艾"中"艾"的读音？', opts: ['ài', 'yì', 'āi', 'yè'], ans: 1, explain: '"自怨自艾"的"艾"读 yì，意为治理、改正。' },
+      { q: '"否极泰来"中"否"读什么？', opts: ['fǒu', 'pǐ', 'bù', 'fū'], ans: 1, explain: '"否极泰来"的"否"读 pǐ，是《易经》卦名。' },
+      { q: '"心宽体胖"中"胖"的正确读音？', opts: ['pàng', 'pán', 'pāng', 'bàn'], ans: 1, explain: '"心宽体胖"的"胖"读 pán，意为安泰舒适。' },
+      { q: '选出"瞠目结舌"的正确读音', opts: ['táng mù jié shé', 'chēng mù jié shé', 'tāng mù jié shé', 'chēn mù jié shé'], ans: 1, explain: '"瞠目结舌"读 chēng mù jié shé。' },
+      { q: '"刚愎自用"中"愎"读什么？', opts: ['fù', 'bì', 'fú', 'bó'], ans: 1, explain: '"刚愎自用"的"愎"读 bì。' },
+    ],
+    hard: [
+      { q: '"荦荦大端"的"荦"读？', opts: ['láo', 'luò', 'lào', 'róng'], ans: 1, explain: '"荦荦大端"读 luò luò dà duān。' },
+      { q: '"牝鸡司晨"中"牝"的读音？', opts: ['pìn', 'bǐ', 'mǔ', 'pín'], ans: 0, explain: '"牝鸡司晨"的"牝"读 pìn，意为雌性。' },
+      { q: '选出"饕餮"的正确读音', opts: ['tāo tiè', 'hào zhēn', 'tāo dié', 'shí tiè'], ans: 0, explain: '"饕餮"读 tāo tiè，传说中的凶兽。' },
+    ],
+  },
+  poem: {
+    label: '古诗词',
+    icon: '📜',
+    badge: 'badge-poem',
+    easy: [
+      { q: '「床前明月光」的下一句是？', opts: ['低头思故乡', '疑是地上霜', '举头望明月', '月是故乡明'], ans: 1, explain: '李白《静夜思》：床前明月光，疑是地上霜。' },
+      { q: '「春眠不觉晓」下一句？', opts: ['夜来风雨声', '处处闻啼鸟', '花落知多少', '春风吹又生'], ans: 1, explain: '孟浩然《春晓》：春眠不觉晓，处处闻啼鸟。' },
+      { q: '「白日依山尽」出自哪首诗？', opts: ['《登鹳雀楼》', '《望庐山瀑布》', '《黄鹤楼》', '《登高》'], ans: 0, explain: '王之涣《登鹳雀楼》：白日依山尽，黄河入海流。' },
+      { q: '「锄禾日当午」的作者是？', opts: ['李白', '杜甫', '李绅', '白居易'], ans: 2, explain: '李绅《悯农》：锄禾日当午，汗滴禾下土。' },
+      { q: '「每逢佳节倍思亲」出自？', opts: ['《静夜思》', '《九月九日忆山东兄弟》', '《回乡偶书》', '《望月怀远》'], ans: 1, explain: '王维《九月九日忆山东兄弟》：每逢佳节倍思亲。' },
+    ],
+    medium: [
+      { q: '「落霞与孤鹜齐飞」下一句？', opts: ['秋水共长天一色', '渔舟唱晚响穷彭', '雁阵惊寒声断衡', '物换星移几度秋'], ans: 0, explain: '王勃《滕王阁序》：落霞与孤鹜齐飞，秋水共长天一色。' },
+      { q: '「曾经沧海难为水」下一句？', opts: ['除却巫山不是云', '取次花丛懒回顾', '半缘修道半缘君', '此情可待成追忆'], ans: 0, explain: '元稹《离思》：曾经沧海难为水，除却巫山不是云。' },
+      { q: '「蓦然回首，那人却在灯火阑珊处」作者？', opts: ['苏轼', '李清照', '辛弃疾', '柳永'], ans: 2, explain: '辛弃疾《青玉案·元夕》。' },
+      { q: '「人生若只如初见」下一句？', opts: ['何如当初莫相识', '何事秋风悲画扇', '当时只道是寻常', '一生一代一双人'], ans: 1, explain: '纳兰性德《木兰花·拟古决绝词》。' },
+      { q: '「大漠孤烟直」下一句？', opts: ['长河落日圆', '明月出天山', '孤城遥望玉门关', '春风不度玉门关'], ans: 0, explain: '王维《使至塞上》：大漠孤烟直，长河落日圆。' },
+    ],
+    hard: [
+      { q: '「桃李春风一杯酒」下一句？', opts: ['江湖夜雨十年灯', '落花时节又逢君', '此情可待成追忆', '人生得意须尽欢'], ans: 0, explain: '黄庭坚《寄黄几复》：桃李春风一杯酒，江湖夜雨十年灯。' },
+      { q: '「昆山玉碎凤凰叫」下一句？', opts: ['芙蓉泣露香兰笑', '石破天惊逗秋雨', '吴质不眠倚桂树', '露脚斜飞湿寒兔'], ans: 0, explain: '李贺《李凭箜篌引》。' },
+      { q: '「疏影横斜水清浅」下一句？', opts: ['暗香浮动月黄昏', '占尽风情向小园', '霜禽欲下先偷眼', '粉蝶如知合断魂'], ans: 0, explain: '林逋《山园小梅》。' },
+    ],
+  },
+  literary: {
+    label: '文学常识',
+    icon: '📖',
+    badge: 'badge-literary',
+    easy: [
+      { q: '中国第一部诗歌总集是？', opts: ['《楚辞》', '《诗经》', '《古诗十九首》', '《乐府诗集》'], ans: 1, explain: '《诗经》是中国第一部诗歌总集，收录西周初年至春秋中叶的诗歌305篇。' },
+      { q: '"四书"不包括哪一部？', opts: ['《大学》', '《中庸》', '《论语》', '《春秋》'], ans: 3, explain: '四书：《大学》《中庸》《论语》《孟子》。《春秋》是五经之一。' },
+      { q: '《红楼梦》的作者是？', opts: ['罗贯中', '施耐庵', '曹雪芹', '吴承恩'], ans: 2, explain: '《红楼梦》前80回曹雪芹著，后40回一般认为高鹗续写。' },
+      { q: '被称为"诗圣"的是？', opts: ['李白', '杜甫', '白居易', '王维'], ans: 1, explain: '杜甫被称为"诗圣"，其诗作被誉为"诗史"。' },
+      { q: '《西游记》中孙悟空的武器叫？', opts: ['方天画戟', '如意金箍棒', '青龙偃月刀', '丈八蛇矛'], ans: 1, explain: '如意金箍棒，重一万三千五百斤。' },
+    ],
+    medium: [
+      { q: '"唐宋八大家"中唐代有几位？', opts: ['1位', '2位', '3位', '4位'], ans: 1, explain: '唐代：韩愈、柳宗元（2位）；宋代：欧阳修、苏洵、苏轼、苏辙、王安石、曾巩（6位）。' },
+      { q: '《兰亭集序》的作者是？', opts: ['颜真卿', '王羲之', '柳公权', '欧阳询'], ans: 1, explain: '王羲之《兰亭集序》被称为"天下第一行书"。' },
+      { q: '以下哪位不是"初唐四杰"？', opts: ['王勃', '杨炯', '骆宾王', '陈子昂'], ans: 3, explain: '初唐四杰：王勃、杨炯、卢照邻、骆宾王。陈子昂不属于。' },
+      { q: '"三苏"指的是？', opts: ['苏洵、苏轼、苏辙', '苏轼、苏辙、苏小妹', '苏秦、苏武、苏轼', '苏味道、苏轼、苏洵'], ans: 0, explain: '三苏：苏洵（父）、苏轼（兄）、苏辙（弟）。' },
+      { q: '《说文解字》的作者是？', opts: ['司马迁', '班固', '许慎', '刘勰'], ans: 2, explain: '许慎著《说文解字》，是中国第一部系统分析汉字字形的字典。' },
+    ],
+    hard: [
+      { q: '"桐城派"的创始人是？', opts: ['方苞', '姚鼐', '刘大櫆', '曾国藩'], ans: 0, explain: '方苞为桐城派创始人，姚鼐、刘大櫆并称"桐城三祖"。' },
+      { q: '《文心雕龙》的作者是？', opts: ['钟嵘', '刘勰', '陆机', '曹丕'], ans: 1, explain: '刘勰《文心雕龙》是中国第一部系统文学理论专著。' },
+      { q: '"永明体"诗歌的代表人物是？', opts: ['曹植', '谢灵运', '沈约', '陶渊明'], ans: 2, explain: '沈约等人创"永明体"，讲究四声八病，为格律诗先声。' },
+    ],
+  },
+  history: {
+    label: '历史常识',
+    icon: '🏛️',
+    badge: 'badge-history',
+    easy: [
+      { q: '中国历史上第一个统一的封建王朝是？', opts: ['夏朝', '商朝', '周朝', '秦朝'], ans: 3, explain: '秦始皇统一六国，建立秦朝，是中国第一个大一统封建王朝。' },
+      { q: '"贞观之治"是哪位皇帝的年号？', opts: ['唐高宗', '武则天', '唐太宗', '唐玄宗'], ans: 2, explain: '唐太宗李世民年号贞观，开创"贞观之治"。' },
+      { q: '造纸术的改进者是？', opts: ['张衡', '蔡伦', '毕昇', '鲁班'], ans: 1, explain: '东汉蔡伦改进造纸术，为四大发明之一。' },
+      { q: '"丝绸之路"开辟于哪个朝代？', opts: ['秦朝', '西汉', '东汉', '唐朝'], ans: 1, explain: '西汉张骞出使西域，开辟丝绸之路。' },
+      { q: '《史记》的作者是？', opts: ['班固', '司马光', '司马迁', '左丘明'], ans: 2, explain: '司马迁著《史记》，是中国第一部纪传体通史。' },
+    ],
+    medium: [
+      { q: '"安史之乱"发生在哪个皇帝时期？', opts: ['唐太宗', '唐高宗', '唐玄宗', '唐肃宗'], ans: 2, explain: '唐玄宗天宝年间爆发安史之乱，是唐朝由盛转衰的转折点。' },
+      { q: '活字印刷术的发明者是？', opts: ['蔡伦', '张衡', '毕昇', '沈括'], ans: 2, explain: '北宋毕昇发明活字印刷术。' },
+      { q: '"康乾盛世"中"康"指哪位皇帝？', opts: ['康熙', '雍正', '乾隆', '道光'], ans: 0, explain: '康乾盛世指康熙、雍正、乾隆三朝。' },
+      { q: '"焚书坑儒"发生在哪个朝代？', opts: ['西周', '秦朝', '汉朝', '隋朝'], ans: 1, explain: '秦始皇实行焚书坑儒政策。' },
+      { q: '玄武门之变的发动者是？', opts: ['李渊', '李建成', '李世民', '李元吉'], ans: 2, explain: '李世民发动玄武门之变，杀兄逼父，夺得皇位。' },
+    ],
+    hard: [
+      { q: '"庆历新政"的倡导者是？', opts: ['王安石', '范仲淹', '欧阳修', '司马光'], ans: 1, explain: '范仲淹在宋仁宗庆历年间推行新政，史称"庆历新政"。' },
+      { q: '"一条鞭法"是哪位改革家推行的？', opts: ['商鞅', '王安石', '张居正', '海瑞'], ans: 2, explain: '明朝张居正推行一条鞭法，简化税制。' },
+      { q: '"府兵制"创建于哪个朝代？', opts: ['汉朝', '北魏', '西魏', '隋朝'], ans: 2, explain: '府兵制由西魏宇文泰创建，隋唐沿用。' },
+    ],
+  },
+  idiom: {
+    label: '成语典故',
+    icon: '🎯',
+    badge: 'badge-idiom',
+    easy: [
+      { q: '「画蛇添足」比喻什么？', opts: ['技艺高超', '多此一举', '栩栩如生', '画龙点睛'], ans: 1, explain: '画蛇添足比喻做了多余的事，反而不好。出自《战国策》。' },
+      { q: '「亡羊补牢」中"牢"指什么？', opts: ['监狱', '牢固', '羊圈', '锁链'], ans: 2, explain: '亡羊补牢：丢失了羊才去修补羊圈，比喻及时补救。' },
+      { q: '「守株待兔」出自哪部典籍？', opts: ['《庄子》', '《韩非子》', '《孟子》', '《列子》'], ans: 1, explain: '出自《韩非子·五蠹》，比喻不主动努力而心存侥幸。' },
+      { q: '「对牛弹琴」讽刺的是？', opts: ['牛不听琴声', '弹琴者水平差', '说话不看对象', '牛不懂音乐'], ans: 2, explain: '对牛弹琴比喻对不懂道理的人讲道理，白费口舌。' },
+    ],
+    medium: [
+      { q: '「风声鹤唳」与哪场战役有关？', opts: ['赤壁之战', '淝水之战', '官渡之战', '长平之战'], ans: 1, explain: '淝水之战后，前秦败兵听到风声和鹤鸣都以为是追兵。' },
+      { q: '「破釜沉舟」说的是谁？', opts: ['刘邦', '韩信', '项羽', '张良'], ans: 2, explain: '项羽在巨鹿之战破釜沉舟，大破秦军。' },
+      { q: '「望梅止渴」与谁有关？', opts: ['刘备', '曹操', '孙权', '诸葛亮'], ans: 1, explain: '曹操行军途中骗士兵说前方有梅林，士兵口中生津，缓解口渴。' },
+      { q: '「纸上谈兵」说的是哪位将领？', opts: ['白起', '廉颇', '赵括', '李牧'], ans: 2, explain: '赵括纸上谈兵，长平之战中大败于白起。' },
+    ],
+    hard: [
+      { q: '「东床快婿」指哪位书法家？', opts: ['颜真卿', '柳公权', '王羲之', '欧阳询'], ans: 2, explain: '王羲之坦腹东床被郗鉴选中为婿，故称"东床快婿"。' },
+      { q: '「洛阳纸贵」因谁的文章而起？', opts: ['曹植', '左思', '陆机', '潘岳'], ans: 1, explain: '左思《三都赋》写成后，竞相传抄，洛阳纸张供不应求。' },
+    ],
+  },
+};
+
+// ========== 游戏状态 ==========
+const TOTAL_QUESTIONS = 10;
+const state = {
+  screen: 'menu',       // menu | playing | result
+  category: 'all',      // all | pinyin | poem | literary | history | idiom
+  difficulty: 'easy',   // easy | medium | hard
+  questions: [],
+  currentIndex: 0,
+  score: 0,
+  lives: 3,
+  combo: 0,
+  maxCombo: 0,
+  answers: [],          // { question, userAns, correctAns, correct }
+  answered: false,
+};
+
+// ========== 渲染 ==========
+const $ = id => document.getElementById(id);
+const gameArea = document.getElementById('gameArea');
+
+function render() {
+  switch (state.screen) {
+    case 'menu': renderMenu(); break;
+    case 'playing': renderGame(); break;
+    case 'result': renderResult(); break;
+  }
+}
+
+function renderMenu() {
+  const cats = [
+    { key: 'all',     label: '综合挑战', icon: '🎲', desc: '随机混合所有题型' },
+    { key: 'pinyin',  label: '拼音辨字', icon: '🔤', desc: '考察易错字音' },
+    { key: 'poem',    label: '古诗词',   icon: '📜', desc: '经典诗词填空与赏析' },
+    { key: 'literary',label: '文学常识', icon: '📖', desc: '作家作品文体知识' },
+    { key: 'history', label: '历史常识', icon: '🏛️', desc: '朝代典故人物事件' },
+    { key: 'idiom',   label: '成语典故', icon: '🎯', desc: '成语来源与释义' },
+  ];
+  const diffLabels = { easy: '🌱 入门', medium: '🌿 进阶', hard: '🌳 大师' };
+
+  gameArea.innerHTML = `
+    <div class="game-title">
+      <h1>📚 文学知识大挑战</h1>
+      <div class="subtitle">— 拼音 · 诗词 · 文学 · 历史 · 成语 —</div>
+      <div class="seal">博学</div>
+    </div>
+    <div class="divider">◆ ◆ ◆</div>
+
+    <div style="text-align:center;color:#8b7355;letter-spacing:2px;margin-bottom:12px;">选择题型</div>
+    <div class="category-grid">
+      ${cats.map(c => `
+        <div class="category-card ${c.key === 'all' ? 'all-mode' : ''} ${state.category === c.key ? 'selected' : ''}"
+             onclick="selectCategory('${c.key}')">
+          <span class="icon">${c.icon}</span>
+          <span class="name">${c.label}</span>
+          <span class="desc">${c.desc}</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <div style="text-align:center;color:#8b7355;letter-spacing:2px;margin:8px 0;">难度选择</div>
+    <div class="difficulty-selector">
+      ${Object.entries(diffLabels).map(([k, v]) => `
+        <button class="diff-btn ${state.difficulty === k ? 'selected' : ''}"
+                onclick="selectDifficulty('${k}')">${v}</button>
+      `).join('')}
+    </div>
+
+    <div class="divider">◆ ◆ ◆</div>
+    <div style="text-align:center;">
+      <button class="btn primary" onclick="startGame()" style="font-size:1.2em;padding:14px 48px;">
+        🎮 开始挑战
+      </button>
+    </div>
+    <div style="text-align:center;margin-top:12px;color:#aaa;font-size:0.8em;letter-spacing:1px;">
+      共 ${TOTAL_QUESTIONS} 题 · 3条命 · 连击加分
+    </div>
+  `;
+}
+
+function selectCategory(key) { state.category = key; renderMenu(); }
+function selectDifficulty(key) { state.difficulty = key; renderMenu(); }
+
+function startGame() {
+  // 构建题库
+  let pool = [];
+  const diff = state.difficulty;
+  // 难度优先级：目标难度优先，不足时自动用其他难度补齐
+  const diffOrder = {
+    easy:   ['easy', 'medium', 'hard'],
+    medium: ['medium', 'easy', 'hard'],
+    hard:   ['hard', 'medium', 'easy'],
+  };
+  const order = diffOrder[diff];
+
+  const addFromBank = (bankKey) => {
+    const bank = QUESTION_BANK[bankKey];
+    const seen = new Set();
+    for (const d of order) {
+      for (const q of (bank[d] || [])) {
+        if (seen.has(q.q)) continue;
+        seen.add(q.q);
+        pool.push({ ...q, type: bankKey, typeLabel: bank.label, badge: bank.badge });
+      }
+    }
+  };
+
+  if (state.category === 'all') {
+    Object.keys(QUESTION_BANK).forEach(k => addFromBank(k));
+  } else {
+    addFromBank(state.category);
+  }
+
+  // 去重并打乱
+  pool = pool.filter((q, i, arr) => arr.findIndex(x => x.q === q.q) === i);
+  shuffle(pool);
+
+  // 取题目
+  state.questions = pool.slice(0, TOTAL_QUESTIONS);
+  state.currentIndex = 0;
+  state.score = 0;
+  state.lives = 3;
+  state.combo = 0;
+  state.maxCombo = 0;
+  state.answers = [];
+  state.answered = false;
+  state.screen = 'playing';
+  render();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function renderGame() {
+  const q = state.questions[state.currentIndex];
+  const progress = ((state.currentIndex) / TOTAL_QUESTIONS) * 100;
+  const heartsStr = '❤️'.repeat(state.lives) + '🖤'.repeat(Math.max(0, 3 - state.lives));
+
+  gameArea.innerHTML = `
+    <div class="hud">
+      <div class="hud-item"><span class="label">📝 题目</span> <span class="value">${state.currentIndex + 1}/${TOTAL_QUESTIONS}</span></div>
+      <div class="hud-item"><span class="label">⭐ 分数</span> <span class="value">${state.score}</span></div>
+      <div class="hud-item"><span class="hearts">${heartsStr}</span></div>
+      ${state.combo > 1 ? `<div class="hud-item"><span class="combo-text">🔥 ${state.combo}连击!</span></div>` : ''}
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+
+    <div class="question-card" id="questionCard">
+      <span class="question-type-badge ${q.badge}">${q.typeLabel}</span>
+      <div class="question-text">${highlightQuestion(q.q)}</div>
+      <div id="optionsArea"></div>
+      <div id="feedbackArea" style="margin-top:12px;min-height:40px;"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn small" id="btnNext" style="display:none;" onclick="nextQuestion()">继续下一题 ▶</button>
+      <button class="btn small" style="margin-left:8px;" onclick="quitGame()">🏠 退出</button>
+    </div>
+  `;
+
+  // 渲染选项
+  const optsArea = document.getElementById('optionsArea');
+  if (state.answered) {
+    // 已答，显示结果
+    optsArea.innerHTML = renderOptionsStatic(q);
+  } else {
+    optsArea.innerHTML = renderOptionsInteractive(q);
+    // 绑定点击
+    optsArea.querySelectorAll('.option-btn').forEach(btn => {
+      btn.addEventListener('click', () => handleAnswer(parseInt(btn.dataset.index)));
+    });
+  }
+
+  // 键盘快捷键
+  document.onkeydown = (e) => {
+    if (state.answered) {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') nextQuestion();
+      return;
+    }
+    const keys = ['1', '2', '3', '4', 'a', 'b', 'c', 'd'];
+    const idx = keys.indexOf(e.key.toLowerCase());
+    if (idx >= 0 && idx < q.opts.length) handleAnswer(idx);
+  };
+}
+
+function highlightQuestion(text) {
+  // 高亮引号内的内容
+  return text.replace(/「(.*?)」/g, '<span class="highlight">$1</span>')
+             .replace(/"(.*?)"/g, '<span class="highlight">$1</span>');
+}
+
+function renderOptionsInteractive(q) {
+  const labels = ['A', 'B', 'C', 'D'];
+  return `<div class="options-grid">
+    ${q.opts.map((o, i) => `
+      <button class="option-btn" data-index="${i}">
+        <span style="color:var(--gold);margin-right:6px;">${labels[i]}.</span>${o}
+      </button>
+    `).join('')}
+  </div>`;
+}
+
+function renderOptionsStatic(q) {
+  const labels = ['A', 'B', 'C', 'D'];
+  return `<div class="options-grid">
+    ${q.opts.map((o, i) => {
+      let cls = '';
+      if (i === q.ans) cls = 'correct';
+      else if (i === state.answers[state.currentIndex]?.userAns && i !== q.ans) cls = 'wrong';
+      else if (i === q.ans && state.answers[state.currentIndex]?.userAns !== q.ans) cls = 'show-correct';
+      return `<div class="option-btn ${cls}">
+        <span style="color:var(--gold);margin-right:6px;">${labels[i]}.</span>${o}
+        ${i === q.ans ? ' ✓' : ''}
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+function handleAnswer(userAns) {
+  if (state.answered) return;
+  state.answered = true;
+
+  const q = state.questions[state.currentIndex];
+  const correct = userAns === q.ans;
+
+  if (correct) {
+    state.combo++;
+    if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+    const comboBonus = Math.min(state.combo - 1, 5) * 2;
+    const baseScore = state.difficulty === 'easy' ? 10 : state.difficulty === 'medium' ? 15 : 20;
+    state.score += baseScore + comboBonus;
+  } else {
+    state.combo = 0;
+    state.lives--;
+  }
+
+  state.answers.push({ userAns, correct });
+
+  // 重新渲染
+  const qCard = document.getElementById('questionCard');
+  qCard.style.animation = 'none';
+  qCard.offsetHeight;
+  qCard.style.animation = 'fadeIn 0.4s ease';
+  document.getElementById('optionsArea').innerHTML = renderOptionsStatic(q);
+
+  const feedback = document.getElementById('feedbackArea');
+  if (correct) {
+    feedback.innerHTML = `<div style="color:#28a745;letter-spacing:2px;font-size:1.1em;">✅ 回答正确！${state.combo > 1 ? ` 🔥${state.combo}连击 +${10 + Math.min(state.combo - 1, 5) * 2}分` : ' +10分'}</div>
+      <div style="color:#8b7355;margin-top:4px;font-size:0.9em;">💡 ${q.explain}</div>`;
+  } else {
+    feedback.innerHTML = `<div style="color:#dc3545;letter-spacing:2px;font-size:1.1em;">❌ 回答错误！正确答案是：${q.opts[q.ans]}</div>
+      <div style="color:#8b7355;margin-top:4px;font-size:0.9em;">💡 ${q.explain}</div>`;
+  }
+
+  document.getElementById('btnNext').style.display = 'inline-block';
+  document.getElementById('btnNext')?.focus?.();
+
+  // Toast
+  showToast(correct);
+}
+
+function showToast(correct) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+  const toast = document.createElement('div');
+  toast.className = `toast ${correct ? 'good' : 'bad'}`;
+  toast.textContent = correct ? '👍 答对了！' : '😢 再想想～';
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 2200);
+}
+
+function nextQuestion() {
+  state.answered = false;
+  if (state.lives <= 0 || state.currentIndex + 1 >= TOTAL_QUESTIONS) {
+    state.screen = 'result';
+    render();
+  } else {
+    state.currentIndex++;
+    render();
+  }
+}
+
+function quitGame() {
+  state.screen = 'menu';
+  render();
+}
+
+function renderResult() {
+  const total = state.answers.length;
+  const correct = state.answers.filter(a => a.correct).length;
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  let stars, icon, title;
+  if (pct >= 90) { stars = '⭐⭐⭐⭐⭐'; icon = '🏆'; title = '博学鸿儒'; }
+  else if (pct >= 70) { stars = '⭐⭐⭐⭐'; icon = '🎖️'; title = '才华横溢'; }
+  else if (pct >= 50) { stars = '⭐⭐⭐'; icon = '📚'; title = '初露锋芒'; }
+  else if (pct >= 30) { stars = '⭐⭐'; icon = '🌱'; title = '尚需努力'; }
+  else { stars = '⭐'; icon = '💪'; title = '继续加油'; }
+
+  gameArea.innerHTML = `
+    <div class="result-icon">${icon}</div>
+    <div style="text-align:center;letter-spacing:3px;font-size:1.2em;color:var(--ink);">${title}</div>
+    <div class="stars">${stars}</div>
+    <div class="result-score">${state.score}</div>
+    <div class="result-detail">
+      答对 <b style="color:#28a745;">${correct}</b> / ${total} 题（${pct}%）<br>
+      最高连击：<b style="color:var(--gold);">${state.maxCombo}</b> 连
+    </div>
+    <div class="divider">◆ ◆ ◆</div>
+
+    <div style="letter-spacing:2px;margin-bottom:8px;color:#8b7355;">📋 答题回顾</div>
+    <div class="review-list">
+      ${state.answers.map((a, i) => {
+        const q = state.questions[i];
+        return `<div class="review-item ${a.correct ? 'correct-r' : 'wrong-r'}">
+          <b>${i + 1}.</b> [${q.typeLabel}] ${q.q}<br>
+          ${a.correct
+            ? '✅ 回答正确'
+            : `❌ 你的答案：${q.opts[a.userAns]} → 正确答案：<b>${q.opts[q.ans]}</b>`}
+          <br><span style="color:#8b7355;font-size:0.85em;">💡 ${q.explain}</span>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div style="text-align:center;margin-top:16px;">
+      <button class="btn primary" onclick="startGame()">🔄 再来一局</button>
+      <button class="btn" onclick="quitGame()" style="margin-left:10px;">🏠 返回首页</button>
+    </div>
+  `;
+}
+
+// ========== 初始化 ==========
+render();
+</script>
+</body>
+</html>

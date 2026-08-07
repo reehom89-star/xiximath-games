@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>几何空间站 · Geometry Nexus</title>
+<style>
+:root{
+  --bg0:#030014;
+  --bg1:#07001f;
+  --cyan:#00f0ff;
+  --magenta:#ff2bd6;
+  --violet:#7b5cff;
+  --green:#00ffa3;
+  --amber:#ffc94d;
+  --red:#ff4d6d;
+  --text:#e8ecff;
+  --text-dim:#8b93c9;
+  --card-bg:rgba(13,12,48,.62);
+  --card-border:rgba(0,240,255,.22);
+  --glow-cyan:0 0 18px rgba(0,240,255,.45), 0 0 60px rgba(0,240,255,.12);
+  --glow-magenta:0 0 18px rgba(255,43,214,.4), 0 0 60px rgba(255,43,214,.12);
+  --radius:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  font-family:'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  background:
+    radial-gradient(1200px 800px at 80% -10%, rgba(123,92,255,.16), transparent 60%),
+    radial-gradient(1000px 700px at -10% 30%, rgba(0,240,255,.10), transparent 55%),
+    radial-gradient(900px 700px at 50% 110%, rgba(255,43,214,.10), transparent 55%),
+    linear-gradient(160deg, var(--bg1) 0%, var(--bg0) 45%, #05001c 100%);
+  color:var(--text);
+  min-height:100dvh;
+  overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+  -webkit-user-select:none;
+}
+/* ===== 背景层 ===== */
+#bg-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.scanlines{
+  position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;
+  background:repeating-linear-gradient(0deg, transparent 0 2px, #fff 2px 3px);
+}
+.grid-fade{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    linear-gradient(rgba(0,240,255,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,240,255,.05) 1px, transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 78%);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 40%, #000 30%, transparent 78%);
+}
+/* ===== 布局 ===== */
+.wrap{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:22px 18px 80px;}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px;flex-wrap:wrap;gap:10px;}
+.brand{display:flex;align-items:center;gap:14px;}
+.brand .logo{
+  width:52px;height:52px;border-radius:14px;position:relative;flex-shrink:0;
+  background:conic-gradient(from 0deg, var(--cyan), var(--magenta), var(--violet), var(--cyan));
+  box-shadow:var(--glow-cyan);
+  animation:spin-hue 8s linear infinite;
+}
+.brand .logo::after{
+  content:"";position:absolute;inset:4px;border-radius:10px;
+  background:radial-gradient(circle at 50% 50%, #101040 20%, #05001c 90%);
+}
+.brand h1{
+  font-size:26px;font-weight:800;letter-spacing:2px;
+  background:linear-gradient(90deg, var(--cyan), #9fb4ff 45%, var(--magenta));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 12px rgba(0,240,255,.35));
+}
+.brand p{font-size:12px;color:var(--text-dim);letter-spacing:4px;margin-top:2px;text-transform:uppercase;}
+.nav-back a{
+  color:var(--text-dim);text-decoration:none;font-size:13px;letter-spacing:1px;
+  border:1px solid rgba(139,147,201,.3);padding:8px 14px;border-radius:30px;transition:.2s;
+}
+.nav-back a:hover{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 14px rgba(0,240,255,.3);}
+/* ===== 分类标签 ===== */
+.tabs{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+.tab{
+  padding:9px 20px;border-radius:30px;cursor:pointer;font-size:14px;letter-spacing:1px;
+  color:var(--text-dim);border:1px solid rgba(139,147,201,.28);
+  background:rgba(13,12,48,.4);transition:.2s;
+}
+.tab:hover{color:var(--text);border-color:rgba(0,240,255,.5);}
+.tab.active{
+  color:#04101a;font-weight:700;
+  background:linear-gradient(90deg, var(--cyan), #6ee7ff);
+  border-color:transparent;box-shadow:0 0 20px rgba(0,240,255,.5);
+}
+/* ===== 区块标题 ===== */
+.section-title{
+  display:flex;align-items:center;gap:12px;margin:30px 0 16px;
+  font-size:15px;letter-spacing:3px;color:var(--text-dim);font-weight:600;
+}
+.section-title::before{content:"";width:26px;height:2px;background:linear-gradient(90deg,var(--cyan),transparent);box-shadow:0 0 8px var(--cyan);}
+.section-title .tag{
+  font-size:10px;padding:3px 10px;border-radius:20px;letter-spacing:2px;
+  border:1px solid var(--card-border);color:var(--cyan);
+}
+/* ===== 卡片 ===== */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;}
+.card{
+  position:relative;border-radius:var(--radius);cursor:pointer;overflow:hidden;
+  background:var(--card-bg);border:1px solid var(--card-border);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  padding:22px 20px;transition:transform .2s, box-shadow .2s, border-color .2s;
+  display:flex;flex-direction:column;gap:10px;
+}
+.card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg, transparent, var(--card-accent, var(--cyan)), transparent);
+  opacity:.6;transition:.3s;
+}
+.card:hover{transform:translateY(-4px);border-color:var(--card-accent, var(--cyan));box-shadow:0 8px 40px rgba(0,0,0,.5), var(--card-glow, var(--glow-cyan));}
+.card .icon{font-size:38px;filter:drop-shadow(0 0 10px rgba(255,255,255,.25));transition:.3s;}
+.card:hover .icon{transform:scale(1.15) rotate(-6deg);}
+.card h3{font-size:17px;letter-spacing:1px;}
+.card p{font-size:12.5px;color:var(--text-dim);line-height:1.6;}
+.card .meta{display:flex;gap:8px;margin-top:auto;flex-wrap:wrap;}
+.card .meta span{
+  font-size:10px;padding:3px 9px;border-radius:20px;letter-spacing:1px;
+  border:1px solid var(--card-border);color:var(--text-dim);
+}
+.card.c-cyan{--card-accent:var(--cyan);--card-glow:var(--glow-cyan);}
+.card.c-magenta{--card-accent:var(--magenta);--card-glow:var(--glow-magenta);}
+.card.c-violet{--card-accent:var(--violet);--card-glow:0 0 18px rgba(123,92,255,.45);}
+.card.c-green{--card-accent:var(--green);--card-glow:0 0 18px rgba(0,255,163,.4);}
+.card.c-amber{--card-accent:var(--amber);--card-glow:0 0 18px rgba(255,201,77,.4);}
+/* ===== 资源库卡片 ===== */
+.res-card{display:block;text-decoration:none;}
+.res-card .url{font-size:11px;color:var(--card-accent,var(--cyan));letter-spacing:1px;word-break:break-all;}
+/* ===== Panel ===== */
+.panel{display:none;animation:fade-in .3s ease;}
+.panel.active{display:block;}
+@keyframes fade-in{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+.panel-header{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+.btn-back{
+  width:44px;height:44px;border-radius:50%;flex-shrink:0;cursor:pointer;font-size:20px;
+  background:rgba(13,12,48,.6);border:1px solid var(--card-border);color:var(--text);
+  display:flex;align-items:center;justify-content:center;transition:.2s;
+}
+.btn-back:hover{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 14px rgba(0,240,255,.35);}
+.panel-title{font-size:20px;font-weight:800;letter-spacing:1px;flex:1;
+  background:linear-gradient(90deg,var(--text),var(--cyan));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.panel-stats{display:flex;gap:10px;font-size:12px;color:var(--text-dim);}
+.panel-stats span{background:rgba(13,12,48,.6);border:1px solid var(--card-border);padding:5px 12px;border-radius:20px;}
+/* ===== 游戏通用控件 ===== */
+.game-box{
+  background:var(--card-bg);border:1px solid var(--card-border);border-radius:var(--radius);
+  padding:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+canvas.game-canvas{display:block;width:100%;height:auto;background:rgba(2,2,26,.72);border-radius:14px;border:1px solid rgba(0,240,255,.14);touch-action:none;}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;}
+.btn{
+  padding:10px 20px;border-radius:30px;cursor:pointer;font-size:13.5px;letter-spacing:1px;
+  border:1px solid var(--card-border);color:var(--text);background:rgba(13,12,48,.55);transition:.2s;
+}
+.btn:hover{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 14px rgba(0,240,255,.3);}
+.btn.primary{
+  background:linear-gradient(90deg,var(--cyan),#6ee7ff);color:#04101a;font-weight:700;border:none;
+  box-shadow:0 0 20px rgba(0,240,255,.4);
+}
+.btn.primary:hover{color:#04101a;box-shadow:0 0 30px rgba(0,240,255,.65);}
+.btn.magenta{border-color:rgba(255,43,214,.4);}
+.btn.magenta:hover{border-color:var(--magenta);color:var(--magenta);box-shadow:0 0 14px rgba(255,43,214,.35);}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;height:4px;border-radius:4px;flex:1;min-width:120px;
+  background:linear-gradient(90deg,var(--cyan),var(--violet),var(--magenta));
+  outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;
+  background:#fff;border:3px solid var(--cyan);box-shadow:0 0 12px rgba(0,240,255,.8);cursor:pointer;
+}
+input[type=range]::-moz-range-thumb{
+  width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--cyan);
+  box-shadow:0 0 12px rgba(0,240,255,.8);cursor:pointer;
+}
+label.field{font-size:12px;color:var(--text-dim);letter-spacing:1px;display:flex;align-items:center;gap:10px;flex:1;min-width:160px;}
+label.field b{color:var(--cyan);font-size:15px;min-width:46px;font-variant-numeric:tabular-nums;}
+.msg{
+  margin-top:12px;padding:10px 16px;border-radius:12px;font-size:13.5px;letter-spacing:.5px;
+  border:1px solid transparent;display:none;line-height:1.6;
+}
+.msg.show{display:block;animation:fade-in .3s;}
+.msg.ok{border-color:rgba(0,255,163,.4);color:var(--green);background:rgba(0,255,163,.07);box-shadow:0 0 18px rgba(0,255,163,.15);}
+.msg.err{border-color:rgba(255,77,109,.4);color:var(--red);background:rgba(255,77,109,.07);box-shadow:0 0 18px rgba(255,77,109,.15);}
+.msg.info{border-color:rgba(0,240,255,.35);color:var(--cyan);background:rgba(0,240,255,.06);box-shadow:0 0 18px rgba(0,240,255,.12);}
+.grid-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;}
+.opt-card{
+  border-radius:14px;border:1px solid var(--card-border);background:rgba(13,12,48,.5);
+  padding:10px;cursor:pointer;transition:.2s;text-align:center;
+}
+.opt-card:hover{border-color:var(--cyan);box-shadow:0 0 16px rgba(0,240,255,.3);}
+.opt-card canvas{width:100%;height:auto;display:block;border-radius:8px;}
+.opt-card .label{font-size:12px;color:var(--text-dim);margin-top:6px;letter-spacing:1px;}
+.opt-card.correct{border-color:var(--green);box-shadow:0 0 22px rgba(0,255,163,.5);animation:pulse 1s;}
+.opt-card.wrong{border-color:var(--red);box-shadow:0 0 18px rgba(255,77,109,.4);}
+.opt-card.disabled{opacity:.45;pointer-events:none;}
+@keyframes pulse{0%{transform:scale(1);}50%{transform:scale(1.06);}100%{transform:scale(1);}}
+@keyframes spin-hue{to{filter:hue-rotate(360deg);}}
+.stars{font-size:26px;letter-spacing:6px;}
+.stars span{color:rgba(139,147,201,.35);}
+.stars span.on{color:var(--amber);text-shadow:0 0 12px rgba(255,201,77,.8);}
+/* ===== 移动端 ===== */
+@media (max-width:640px){
+  .brand h1{font-size:21px;}
+  .cards{grid-template-columns:1fr;}
+  .panel-stats{width:100%;}
+}
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="grid-fade"></div>
+<div class="scanlines"></div>
+
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1>几何空间站</h1>
+        <p>Geometry Nexus · 空间思维训练舱</p>
+      </div>
+    </div>
+    <nav class="nav-back"><a href="index.html">← 返回奥数乐园</a></nav>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-filter="all">✦ 全部</div>
+    <div class="tab" data-filter="plane">△ 平面几何</div>
+    <div class="tab" data-filter="solid">◈ 立体几何</div>
+    <div class="tab" data-filter="res">🔗 资源库</div>
+  </div>
+
+  <!-- ==================== HOME ==================== -->
+  <div class="panel active" id="page-home">
+
+    <div class="section-title">平面几何模块 <span class="tag">PLANE</span></div>
+    <div class="cards" data-cat="plane">
+      <div class="card c-cyan" data-cat="plane" onclick="showPanel('tangram')">
+        <span class="icon">🟨</span>
+        <h3>七巧板空间站</h3>
+        <p>拖拽、旋转七巧板，拼出目标造型。经典平面分割思维，从形状直觉到空间平移旋转。</p>
+        <div class="meta"><span>拖拽</span><span>旋转</span><span>4岁+</span></div>
+      </div>
+      <div class="card c-magenta" data-cat="plane" onclick="showPanel('mirror')">
+        <span class="icon">🪞</span>
+        <h3>对称魔法镜</h3>
+        <p>沿着镜面轴线补齐另一侧，亲手画出轴对称图形，感受镜像之美。</p>
+        <div class="meta"><span>对称</span><span>网格</span><span>5岁+</span></div>
+      </div>
+      <div class="card c-violet" data-cat="plane" onclick="showPanel('angle')">
+        <span class="icon">📐</span>
+        <h3>角度探测器</h3>
+        <p>转动指针瞄准目标角度，训练锐角、直角、钝角的量感直觉。</p>
+        <div class="meta"><span>角度量感</span><span>闯关</span><span>6岁+</span></div>
+      </div>
+    </div>
+
+    <div class="section-title">立体几何模块 <span class="tag">SOLID</span></div>
+    <div class="cards" data-cat="solid">
+      <div class="card c-green" data-cat="solid" onclick="showPanel('net')">
+        <span class="icon">🧊</span>
+        <h3>展开图解码</h3>
+        <p>判断哪一张平面展开图能折叠成立方体。从平面到立体，空间折叠思维的必修课。</p>
+        <div class="meta"><span>折叠思维</span><span>判断</span><span>7岁+</span></div>
+      </div>
+      <div class="card c-amber" data-cat="solid" onclick="showPanel('shadow')">
+        <span class="icon">🔦</span>
+        <h3>光影投射站</h3>
+        <p>旋转立体图形，让它的影子与目标轮廓完全重合。实时 3D 渲染，训练空间旋转。</p>
+        <div class="meta"><span>3D 旋转</span><span>投影</span><span>8岁+</span></div>
+      </div>
+      <div class="card c-violet" data-cat="solid" onclick="showPanel('section')">
+        <span class="icon">✂️</span>
+        <h3>截面实验室</h3>
+        <p>用激光平面切割立方体，预测并验证截面形状——三角形到六边形。</p>
+        <div class="meta"><span>截面思维</span><span>预测</span><span>9岁+</span></div>
+      </div>
+    </div>
+
+    <div class="section-title">外部资源库 <span class="tag">LIBRARY</span></div>
+    <div class="cards" data-cat="res">
+      <a class="card res-card c-cyan" data-cat="res" href="https://www.euclidea.xyz/" target="_blank" rel="noopener">
+        <span class="icon">📏</span>
+        <h3>Euclidea</h3>
+        <p>尺规作图闯关，从简单线段到复杂几何构造，几何证明的顶级训练。</p>
+        <div class="url">euclidea.xyz ↗</div>
+      </a>
+      <a class="card res-card c-magenta" data-cat="res" href="https://www.pythagorea.com/" target="_blank" rel="noopener">
+        <span class="icon">🔢</span>
+        <h3>Pythagorea</h3>
+        <p>在网格上完成几何构造任务，坐标与长度直觉的完美练习。</p>
+        <div class="url">pythagorea.com ↗</div>
+      </a>
+      <a class="card res-card c-violet" data-cat="res" href="https://www.x-section.com/" target="_blank" rel="noopener">
+        <span class="icon">🧩</span>
+        <h3>XSection</h3>
+        <p>立体截面专项训练，理解三维形体与平面的交线，与本站截面实验室联动。</p>
+        <div class="url">x-section.com ↗</div>
+      </a>
+      <a class="card res-card c-green" data-cat="res" href="https://www.geogebra.org/" target="_blank" rel="noopener">
+        <span class="icon">🖥️</span>
+        <h3>GeoGebra</h3>
+        <p>免费动态几何软件，拖拽点、线、面观察变化，探索任意几何定理。</p>
+        <div class="url">geogebra.org ↗</div>
+      </a>
+      <a class="card res-card c-amber" data-cat="res" href="https://polypad.mathigon.org/" target="_blank" rel="noopener">
+        <span class="icon">🟦</span>
+        <h3>Mathigon Polypad</h3>
+        <p>虚拟数学教具平台：七巧板、铺贴、对称绘画、多边形探索一应俱全。</p>
+        <div class="url">polypad.mathigon.org ↗</div>
+      </a>
+      <a class="card res-card c-magenta" data-cat="res" href="https://brilliant.org/courses/geometry/" target="_blank" rel="noopener">
+        <span class="icon">💡</span>
+        <h3>Brilliant 几何</h3>
+        <p>互动式几何思维课程，可视化推理，适合 10 岁以上的进阶者。</p>
+        <div class="url">brilliant.org ↗</div>
+      </a>
+      <a class="card res-card c-cyan" data-cat="res" href="https://www.dragonbox.com/products/dragonbox-elements" target="_blank" rel="noopener">
+        <span class="icon">🐉</span>
+        <h3>DragonBox Elements</h3>
+        <p>把欧几里得几何证明做成冒险解谜，在游戏中无痛掌握 50+ 条定理。</p>
+        <div class="url">dragonbox.com ↗</div>
+      </a>
+      <a class="card res-card c-violet" data-cat="res" href="https://www.ubisoft.com/en-us/game/monument-valley" target="_blank" rel="noopener">
+        <span class="icon">🏰</span>
+        <h3>Monument Valley</h3>
+        <p>利用视错觉与不可能图形（彭罗斯三角）解谜，空间想象力的美学之旅。</p>
+        <div class="url">ubisoft.com ↗</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- ==================== GAME: 七巧板 ==================== -->
+  <div class="panel" id="page-tangram">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">🟨 七巧板空间站</span>
+      <div class="panel-stats"><span id="tg-level">关卡 1</span><span id="tg-score">⭐ 0</span></div>
+    </div>
+    <div class="game-box">
+      <canvas class="game-canvas" id="tg-canvas" width="900" height="620"></canvas>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn primary" onclick="Tangram.next()">下一关</button>
+        <button class="btn" onclick="Tangram.resetPieces()">重摆</button>
+        <button class="btn" onclick="Tangram.rotateSel()">↻ 旋转</button>
+        <button class="btn magenta" onclick="Tangram.auditNow()">🔍 复核</button>
+        <div style="flex:1"></div>
+        <span style="font-size:12px;color:var(--text-dim);">拖拽移动 · 滚轮旋转 · 双击翻转</span>
+      </div>
+      <div class="msg" id="tg-msg"></div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME: 对称魔法镜 ==================== -->
+  <div class="panel" id="page-mirror">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">🪞 对称魔法镜</span>
+      <div class="panel-stats"><span id="mr-level">第 1 关</span><span id="mr-score">✔ 0</span></div>
+    </div>
+    <div class="game-box">
+      <canvas class="game-canvas" id="mr-canvas" width="900" height="600"></canvas>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn primary" onclick="Mirror.next()">下一关</button>
+        <button class="btn" onclick="Mirror.restart()">重画</button>
+        <button class="btn magenta" onclick="Mirror.check()">✓ 验证</button>
+        <div style="flex:1"></div>
+        <span style="font-size:12px;color:var(--text-dim);">点击右侧网格，补出镜面里的另一半</span>
+      </div>
+      <div class="msg" id="mr-msg"></div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME: 角度探测器 ==================== -->
+  <div class="panel" id="page-angle">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">📐 角度探测器</span>
+      <div class="panel-stats"><span id="ag-round">第 1 / 5 轮</span><span id="ag-score">⭐ 0</span></div>
+    </div>
+    <div class="game-box">
+      <canvas class="game-canvas" id="ag-canvas" width="900" height="520"></canvas>
+      <div class="row" style="margin-top:14px;">
+        <label class="field">目标角 <b id="ag-target">45°</b></label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label class="field" style="flex:3;">你的角 <b id="ag-current">0°</b>
+          <input type="range" id="ag-slider" min="0" max="180" value="0" step="1">
+        </label>
+        <button class="btn primary" onclick="Angle.submit()">⚡ 锁定</button>
+        <button class="btn" onclick="Angle.next()">下一轮</button>
+      </div>
+      <div class="msg" id="ag-msg"></div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME: 展开图解码 ==================== -->
+  <div class="panel" id="page-net">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">🧊 展开图解码</span>
+      <div class="panel-stats"><span id="nt-round">第 1 题</span><span id="nt-score">✔ 0</span></div>
+    </div>
+    <div class="game-box">
+      <div class="msg info show" id="nt-prompt" style="margin-top:0;">哪一张展开图可以折成【正方体】？点击选择。</div>
+      <div class="grid-options" id="nt-options" style="margin-top:14px;"></div>
+      <div class="row" style="margin-top:16px;">
+        <button class="btn primary" onclick="Net.next()">下一题</button>
+        <div style="flex:1"></div>
+        <span style="font-size:12px;color:var(--text-dim);">点击卡片作答 · 共 6 题</span>
+      </div>
+      <div class="msg" id="nt-msg"></div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME: 光影投影 ==================== -->
+  <div class="panel" id="page-shadow">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">🔦 光影投射站</span>
+      <div class="panel-stats"><span id="sh-round">第 1 / 5 关</span><span id="sh-match">匹配 0%</span></div>
+    </div>
+    <div class="game-box">
+      <div class="row" style="gap:16px;align-items:stretch;">
+        <div style="flex:1.2;min-width:260px;">
+          <canvas class="game-canvas" id="sh-canvas3d" width="560" height="480"></canvas>
+          <div style="font-size:11px;color:var(--text-dim);text-align:center;margin-top:6px;letter-spacing:2px;">◈ 旋转立体图形</div>
+        </div>
+        <div style="flex:1;min-width:220px;display:flex;flex-direction:column;">
+          <canvas class="game-canvas" id="sh-canvas2d" width="420" height="230" style="flex:0 0 auto;"></canvas>
+          <div style="font-size:11px;color:var(--text-dim);text-align:center;margin:6px 0 10px;letter-spacing:2px;">你的影子</div>
+          <canvas class="game-canvas" id="sh-canvas-target" width="420" height="230" style="flex:0 0 auto;"></canvas>
+          <div style="font-size:11px;color:var(--text-dim);text-align:center;margin-top:6px;letter-spacing:2px;">目标影子</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <label class="field">绕 X 轴 <b id="sh-ax">0°</b>
+          <input type="range" id="sh-rx" min="0" max="360" value="0" step="1">
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label class="field">绕 Y 轴 <b id="sh-ay">0°</b>
+          <input type="range" id="sh-ry" min="0" max="360" value="0" step="1">
+        </label>
+        <button class="btn primary" onclick="Shadow.next()">下一关</button>
+      </div>
+      <div class="msg" id="sh-msg"></div>
+    </div>
+  </div>
+
+  <!-- ==================== GAME: 截面实验室 ==================== -->
+  <div class="panel" id="page-section">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">✂️ 截面实验室</span>
+      <div class="panel-stats"><span id="sc-score">✔ 0 / 8</span></div>
+    </div>
+    <div class="game-box">
+      <div class="row" style="gap:16px;align-items:stretch;">
+        <div style="flex:1.2;min-width:260px;">
+          <canvas class="game-canvas" id="sc-canvas3d" width="560" height="520"></canvas>
+          <div style="font-size:11px;color:var(--text-dim);text-align:center;margin-top:6px;letter-spacing:2px;">▣ 激光平面切割立方体</div>
+        </div>
+        <div style="flex:1;min-width:230px;display:flex;flex-direction:column;gap:10px;">
+          <canvas class="game-canvas" id="sc-canvas2d" width="420" height="300" style="flex:0 0 auto;"></canvas>
+          <div style="font-size:11px;color:var(--text-dim);text-align:center;letter-spacing:2px;">切出的截面形状</div>
+          <div style="font-size:12px;color:var(--text-dim);margin-top:6px;">预测：截面是什么形状？</div>
+          <div class="grid-options" id="sc-options" style="grid-template-columns:repeat(3,1fr);">
+            <div class="opt-card" onclick="Section.guess(3)"><div class="label">△ 三角形</div></div>
+            <div class="opt-card" onclick="Section.guess(4)"><div class="label">▢ 四边形</div></div>
+            <div class="opt-card" onclick="Section.guess(5)"><div class="label">⬠ 五边形</div></div>
+            <div class="opt-card" onclick="Section.guess(6)"><div class="label">⬡ 六边形</div></div>
+            <div class="opt-card" onclick="Section.guess(0)"><div class="label">✕ 切不到</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <label class="field">倾斜角 <b id="sc-tilt">0°</b>
+          <input type="range" id="sc-tilt-slider" min="-90" max="90" value="0" step="1">
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label class="field">旋转角 <b id="sc-spin">0°</b>
+          <input type="range" id="sc-spin-slider" min="-90" max="90" value="0" step="1">
+        </label>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label class="field">位置 <b id="sc-pos">0.00</b>
+          <input type="range" id="sc-pos-slider" min="-60" max="60" value="0" step="1">
+        </label>
+        <button class="btn primary" onclick="Section.newCut()">随机切一刀</button>
+        <button class="btn" onclick="Section.resetGuess()">重试</button>
+      </div>
+      <div class="msg" id="sc-msg"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/geom-core.js"></script>
+<script src="js/game-tangram.js"></script>
+<script src="js/game-mirror.js"></script>
+<script src="js/game-angle.js"></script>
+<script src="js/game-net.js"></script>
+<script src="js/game-shadow.js"></script>
+<script src="js/game-section.js"></script>
+</body>
+</html>
