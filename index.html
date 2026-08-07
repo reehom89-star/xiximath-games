@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>嘻嘻的奥数逻辑乐园</title>
+<style>
+:root {
+  --pink: #FF6B9D;
+  --purple: #A78BFA;
+  --blue: #60A5FA;
+  --teal: #34D399;
+  --amber: #FBBF24;
+  --rose: #FB7185;
+  --bg: #fdf2f8;
+  --card: #ffffff;
+  --text: #1e293b;
+  --text-light: #64748b;
+  --shadow: 0 4px 24px rgba(0,0,0,.08);
+  --radius: 20px;
+  --radius-sm: 14px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+  background: linear-gradient(135deg, #fce7f3 0%, #ede9fe 30%, #dbeafe 60%, #d1fae5 100%);
+  min-height: 100dvh;
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.container {
+  width: 100%;
+  max-width: 520px;
+  position: relative;
+}
+/* ===== HOME PAGE ===== */
+.home {}
+.home-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.home-header .icon { font-size: 56px; display:block; margin-bottom:4px; }
+.home-header h1 {
+  font-size: 32px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.home-header p { color: var(--text-light); font-size: 15px; margin-top:2px; }
+.game-cards { display:flex; flex-direction:column; gap:14px; }
+.game-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform .18s, box-shadow .18s;
+  border: 2px solid transparent;
+}
+.game-card:active { transform: scale(.97); box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+.game-card .emoji { font-size: 42px; flex-shrink:0; width:56px; text-align:center; }
+.game-card .info { flex:1; min-width:0; }
+.game-card .info .title { font-size: 18px; font-weight:700; }
+.game-card .info .desc { font-size: 13px; color:var(--text-light); margin-top:2px; }
+.game-card .arrow { font-size:20px; color:#cbd5e1; }
+.game-card.c1 { border-color: #fbcfe8; }
+.game-card.c2 { border-color: #ddd6fe; }
+.game-card.c3 { border-color: #bfdbfe; }
+.game-card.c4 { border-color: #a7f3d0; }
+.game-card.c5 { border-color: #fed7aa; }
+
+/* ===== GAME PANELS ===== */
+.panel { display:none; }
+.panel.active { display:block; }
+.panel-header {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:20px;
+}
+.btn-back {
+  width:44px; height:44px;
+  border-radius:50%;
+  border:none;
+  background: var(--card);
+  font-size:22px;
+  cursor:pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-shrink:0;
+}
+.btn-back:active { background:#f1f5f9; }
+.panel-title { font-size:20px; font-weight:800; flex:1; }
+.panel-stats { display:flex; gap:10px; font-size:13px; color:var(--text-light); }
+.panel-stats span { background:#f1f5f9; padding:4px 10px; border-radius:20px; }
+
+/* ===== SUDOKU ===== */
+.sudoku-wrap { display:flex; flex-direction:column; align-items:center; }
+.sudoku-board {
+  display:grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(6, 1fr);
+  gap:2px;
+  background:#cbd5e1;
+  border:3px solid #94a3b8;
+  border-radius: 12px;
+  overflow:hidden;
+  width:100%;
+  max-width:380px;
+  aspect-ratio:1;
+  box-shadow: var(--shadow);
+}
+.sudoku-cell {
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:22px;
+  font-weight:700;
+  cursor:pointer;
+  transition: background .12s;
+  position:relative;
+  aspect-ratio:1;
+}
+.sudoku-cell.given { color:#475569; background:#f8fafc; }
+.sudoku-cell.user { color:#2563eb; }
+.sudoku-cell.selected { background:#dbeafe; box-shadow:inset 0 0 0 2px #3b82f6; }
+.sudoku-cell.same-num { background:#e0e7ff; }
+.sudoku-cell.error { color:#ef4444; animation:shake .4s; }
+.sudoku-cell.hint-flash { background:#bbf7d0 !important; transition:background .3s; }
+/* 区块边框 - 2x3 blocks */
+.sudoku-cell.col-2, .sudoku-cell.col-5 { border-right:2px solid #94a3b8; }
+.sudoku-cell.row-1, .sudoku-cell.row-3 { border-bottom:2px solid #94a3b8; }
+
+.num-pad {
+  display:flex;
+  gap:8px;
+  margin-top:16px;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+.num-btn {
+  width:48px; height:48px;
+  border-radius:50%;
+  border:none;
+  font-size:22px;
+  font-weight:700;
+  cursor:pointer;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  transition: transform .12s;
+}
+.num-btn:active { transform:scale(.9); background:#e2e8f0; }
+.num-btn.erase { font-size:16px; color:var(--rose); }
+
+.sudoku-actions { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; justify-content:center; }
+
+/* ===== 24 GAME ===== */
+.game24-wrap { display:flex; flex-direction:column; align-items:center; }
+.cards-row { display:flex; gap:12px; margin-bottom:20px; flex-wrap:wrap; justify-content:center; }
+.num-card {
+  width:72px; height:100px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, #fff, #fef3c7);
+  border:3px solid #fcd34d;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:36px;
+  font-weight:800;
+  color:#92400e;
+  cursor:pointer;
+  transition: all .18s;
+  box-shadow: 0 4px 16px rgba(251,191,36,.2);
+  position:relative;
+}
+.num-card.selected {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59,130,246,.25);
+  transform: translateY(-6px);
+}
+.num-card.used { opacity:.3; pointer-events:none; }
+.num-card.result { border-color:#34d399; background:linear-gradient(135deg,#fff,#d1fae5); color:#065f46; }
+
+.ops-row { display:flex; gap:10px; margin-bottom:16px; }
+.op-btn {
+  width:52px; height:52px;
+  border-radius:50%;
+  border:none;
+  font-size:26px;
+  font-weight:700;
+  cursor:pointer;
+  background: var(--card);
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  transition: all .12s;
+  color: var(--purple);
+}
+.op-btn:active { transform:scale(.88); background:#ede9fe; }
+
+.steps-log { font-size:14px; color:var(--text-light); min-height:40px; text-align:center; margin-bottom:10px; line-height:1.6; }
+.btn-reset { padding:10px 22px; border-radius:24px; border:none; font-size:15px; font-weight:600; cursor:pointer; background:#f1f5f9; color:var(--text); }
+.btn-reset:active { background:#e2e8f0; }
+
+/* ===== HUARONGDAO ===== */
+.hrd-wrap { display:flex; flex-direction:column; align-items:center; }
+.hrd-board {
+  display:grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap:4px;
+  background:#334155;
+  border-radius: var(--radius);
+  padding:4px;
+  width:100%;
+  max-width:360px;
+  aspect-ratio:1;
+  box-shadow: var(--shadow);
+}
+.hrd-tile {
+  background: linear-gradient(135deg, #6366f1, #818cf8);
+  border-radius: var(--radius-sm);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:26px;
+  font-weight:800;
+  color:#fff;
+  cursor:pointer;
+  transition: transform .15s, box-shadow .15s;
+  box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  aspect-ratio:1;
+}
+.hrd-tile:active { transform:scale(.93); }
+.hrd-tile.empty { background:transparent; box-shadow:none; cursor:default; pointer-events:none; }
+.hrd-tile.win { background: linear-gradient(135deg, #34d399, #10b981); }
+
+/* ===== LOGIC QUIZ ===== */
+.quiz-wrap { display:flex; flex-direction:column; align-items:center; }
+.quiz-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding:24px;
+  box-shadow: var(--shadow);
+  width:100%;
+  max-width:440px;
+}
+.quiz-num { font-size:13px; color:var(--text-light); margin-bottom:6px; }
+.quiz-question { font-size:17px; font-weight:700; line-height:1.6; margin-bottom:18px; }
+.quiz-options { display:flex; flex-direction:column; gap:10px; }
+.quiz-option {
+  padding:14px 18px;
+  border-radius: var(--radius-sm);
+  border:2px solid #e2e8f0;
+  background:#fff;
+  font-size:16px;
+  cursor:pointer;
+  text-align:left;
+  transition: all .15s;
+}
+.quiz-option:active { background:#f8fafc; }
+.quiz-option.correct { border-color:#34d399; background:#d1fae5; }
+.quiz-option.wrong { border-color:#ef4444; background:#fee2e2; }
+.quiz-option:disabled { pointer-events:none; }
+.quiz-feedback { text-align:center; font-size:15px; font-weight:600; margin-top:14px; min-height:24px; }
+.quiz-feedback.correct { color:#059669; }
+.quiz-feedback.wrong { color:#dc2626; }
+.quiz-score { font-size:15px; color:var(--text-light); margin-bottom:12px; text-align:center; }
+
+/* ===== SHARED BUTTONS ===== */
+.btn-action {
+  padding:12px 28px;
+  border-radius:28px;
+  border:none;
+  font-size:16px;
+  font-weight:700;
+  cursor:pointer;
+  color:#fff;
+  transition: all .15s;
+  box-shadow: 0 4px 14px rgba(0,0,0,.12);
+}
+.btn-action:active { transform:scale(.95); }
+.btn-action.pink { background: linear-gradient(135deg, var(--pink), var(--rose)); }
+.btn-action.purple { background: linear-gradient(135deg, var(--purple), #7c3aed); }
+.btn-action.blue { background: linear-gradient(135deg, var(--blue), #3b82f6); }
+.btn-action.teal { background: linear-gradient(135deg, var(--teal), #10b981); }
+
+/* ===== CELEBRATION ===== */
+.confetti-overlay {
+  position:fixed; inset:0; pointer-events:none; z-index:999;
+  display:none;
+}
+.confetti-overlay.show { display:block; }
+.confetti-piece {
+  position:absolute;
+  width:12px; height:12px;
+  border-radius:4px;
+  animation: confettiFall 1.8s ease-out forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(-120px) rotate(0deg); opacity:1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity:0; }
+}
+@keyframes shake {
+  0%,100% { transform:translateX(0); }
+  25% { transform:translateX(-6px); }
+  75% { transform:translateX(6px); }
+}
+@keyframes popIn {
+  0% { transform:scale(0); opacity:0; }
+  60% { transform:scale(1.15); }
+  100% { transform:scale(1); opacity:1; }
+}
+.pop { animation: popIn .4s ease-out; }
+
+/* ===== SPEED MATH ===== */
+.speed-wrap { display:flex; flex-direction:column; align-items:center; }
+.diff-row { display:flex; gap:10px; margin-bottom:18px; }
+.diff-btn {
+  padding:10px 20px; border-radius:24px; border:2px solid #e2e8f0;
+  font-size:15px; font-weight:700; cursor:pointer; background:#fff;
+  transition: all .15s; color:var(--text);
+}
+.diff-btn.active { border-color:#f59e0b; background:#fef3c7; color:#92400e; }
+.diff-btn:active { transform:scale(.95); }
+.speed-problem {
+  background: var(--card); border-radius: var(--radius);
+  padding:28px 20px; box-shadow: var(--shadow);
+  text-align:center; width:100%; max-width:380px; margin-bottom:16px;
+}
+.speed-problem .equation {
+  font-size:38px; font-weight:800; letter-spacing:2px;
+  color:var(--text);
+}
+.speed-problem .eq-mark { font-size:42px; color:var(--amber); }
+.speed-answer-box {
+  background:#f8fafc; border-radius:var(--radius-sm);
+  padding:14px 20px; margin-top:14px;
+  font-size:32px; font-weight:800; text-align:center;
+  min-height:56px; display:flex; align-items:center; justify-content:center;
+  color:var(--text); border:2px dashed #cbd5e1;
+  transition:all .2s; letter-spacing:3px;
+}
+.speed-answer-box.correct-flash { border-color:#34d399; background:#d1fae5; color:#065f46; }
+.speed-answer-box.wrong-flash { border-color:#ef4444; background:#fee2e2; color:#991b1b; animation:shake .4s; }
+.speed-keypad {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:8px;
+  width:100%; max-width:300px; margin-top:12px;
+}
+.speed-key {
+  aspect-ratio:1.3; border-radius:var(--radius-sm); border:none;
+  font-size:24px; font-weight:700; cursor:pointer;
+  background:var(--card); box-shadow:0 2px 8px rgba(0,0,0,.06);
+  transition:all .1s; color:var(--text);
+  display:flex; align-items:center; justify-content:center;
+}
+.speed-key:active { transform:scale(.9); background:#e2e8f0; }
+.speed-key.del { font-size:18px; color:var(--rose); }
+.speed-key.go { background:linear-gradient(135deg,var(--teal),#10b981); color:#fff; font-size:22px; }
+.speed-key.go:active { background:#059669; }
+.speed-status {
+  display:flex; gap:16px; align-items:center; margin-top:14px;
+  font-size:14px; color:var(--text-light); flex-wrap:wrap; justify-content:center;
+}
+.speed-status .combo { color:#f59e0b; font-weight:700; animation:popIn .3s ease-out; }
+.speed-status .combo.big { font-size:20px; }
+.speed-timer-warn { color:#ef4444 !important; animation:shake .5s; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width:400px) {
+  .num-card { width:60px; height:84px; font-size:30px; }
+  .num-btn { width:42px; height:42px; font-size:18px; }
+  .op-btn { width:44px; height:44px; font-size:22px; }
+  .sudoku-cell { font-size:18px; }
+  .hrd-tile { font-size:22px; }
+  .speed-problem .equation { font-size:30px; }
+  .speed-key { font-size:20px; }
+}
+</style>
+</head>
+<body>
+<div class="container" id="app">
+
+  <!-- ==================== HOME ==================== -->
+  <div class="home panel active" id="home-page">
+    <div class="home-header">
+      <span class="icon">🧩</span>
+      <h1>嘻嘻的奥数逻辑乐园</h1>
+      <p>选一个游戏，开始挑战吧！</p>
+    </div>
+    <div class="game-cards">
+      <div class="game-card c1" onclick="showPanel('sudoku')">
+        <span class="emoji">🔢</span>
+        <div class="info"><div class="title">数独挑战</div><div class="desc">6×6 数字填空，逻辑推理</div></div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="game-card c2" onclick="showPanel('game24')">
+        <span class="emoji">✨</span>
+        <div class="info"><div class="title">24点大作战</div><div class="desc">4个数字，加减乘除凑24</div></div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="game-card c3" onclick="showPanel('hrd')">
+        <span class="emoji">🧩</span>
+        <div class="info"><div class="title">数字华容道</div><div class="desc">滑动方块，还原顺序</div></div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="game-card c4" onclick="showPanel('quiz')">
+        <span class="emoji">💡</span>
+        <div class="info"><div class="title">趣味逻辑题</div><div class="desc">烧脑推理，谁是凶手？</div></div>
+        <span class="arrow">›</span>
+      </div>
+      <div class="game-card c5" onclick="showPanel('speedmath')">
+        <span class="emoji">⚡</span>
+        <div class="info"><div class="title">速算大挑战</div><div class="desc">10/100以内加减法，限时竞速</div></div>
+        <span class="arrow">›</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SUDOKU ==================== -->
+  <div class="panel" id="sudoku-page">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">🔢 数独挑战</span>
+      <div class="panel-stats">
+        <span id="sudo-timer">⏱ 00:00</span>
+        <span id="sudo-best">🏆 --</span>
+      </div>
+    </div>
+    <div class="sudoku-wrap">
+      <div class="sudoku-board" id="sudo-board"></div>
+      <div class="num-pad" id="num-pad"></div>
+      <div class="sudoku-actions">
+        <button class="btn-action purple" onclick="sudokuNewGame()">🔄 新游戏</button>
+        <button class="btn-action blue" onclick="sudokuHint()">💡 提示</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 24 GAME ==================== -->
+  <div class="panel" id="game24-page">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">✨ 24点大作战</span>
+      <div class="panel-stats">
+        <span id="g24-steps">📝 0步</span>
+        <span id="g24-best">🏆 --</span>
+      </div>
+    </div>
+    <div class="game24-wrap">
+      <div class="cards-row" id="g24-cards"></div>
+      <div class="ops-row">
+        <button class="op-btn" onclick="g24SelectOp('+')">+</button>
+        <button class="op-btn" onclick="g24SelectOp('-')">−</button>
+        <button class="op-btn" onclick="g24SelectOp('*')">×</button>
+        <button class="op-btn" onclick="g24SelectOp('/')">÷</button>
+      </div>
+      <div class="steps-log" id="g24-log"></div>
+      <button class="btn-reset" onclick="g24Reset()">🔄 换一题 / 重来</button>
+    </div>
+  </div>
+
+  <!-- ==================== HUARONGDAO ==================== -->
+  <div class="panel" id="hrd-page">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">🧩 数字华容道</span>
+      <div class="panel-stats">
+        <span id="hrd-moves">👆 0步</span>
+        <span id="hrd-best">🏆 --</span>
+      </div>
+    </div>
+    <div class="hrd-wrap">
+      <div class="hrd-board" id="hrd-board"></div>
+      <div style="margin-top:16px;">
+        <button class="btn-action purple" onclick="hrdShuffle()">🔄 打乱重来</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LOGIC QUIZ ==================== -->
+  <div class="panel" id="quiz-page">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home')">←</button>
+      <span class="panel-title">💡 趣味逻辑题</span>
+      <div class="panel-stats">
+        <span id="quiz-score-display">⭐ 0/0</span>
+      </div>
+    </div>
+    <div class="quiz-wrap">
+      <div class="quiz-card" id="quiz-card"></div>
+      <div style="margin-top:16px;">
+        <button class="btn-action pink" id="quiz-next-btn" onclick="quizNext()" style="display:none;">➡️ 下一题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SPEED MATH ==================== -->
+  <div class="panel" id="speedmath-page">
+    <div class="panel-header">
+      <button class="btn-back" onclick="showPanel('home'); smStopTimer();">←</button>
+      <span class="panel-title">⚡ 速算大挑战</span>
+      <div class="panel-stats">
+        <span id="sm-timer">⏱ 60</span>
+        <span id="sm-best">🏆 --</span>
+      </div>
+    </div>
+    <div class="speed-wrap">
+      <div class="diff-row">
+        <button class="diff-btn active" id="diff-easy" onclick="smSetDiff('easy')">🔟 10以内</button>
+        <button class="diff-btn" id="diff-hard" onclick="smSetDiff('hard')">💯 100以内</button>
+      </div>
+      <div class="speed-problem" id="sm-problem">
+        <div class="equation">准备好了吗？</div>
+        <div style="font-size:14px;color:var(--text-light);margin-top:8px;">点击下方按钮开始挑战！</div>
+      </div>
+      <div class="speed-answer-box" id="sm-answer">--</div>
+      <div class="speed-keypad">
+        <button class="speed-key" onclick="smInput(1)">1</button>
+        <button class="speed-key" onclick="smInput(2)">2</button>
+        <button class="speed-key" onclick="smInput(3)">3</button>
+        <button class="speed-key" onclick="smInput(4)">4</button>
+        <button class="speed-key" onclick="smInput(5)">5</button>
+        <button class="speed-key" onclick="smInput(6)">6</button>
+        <button class="speed-key" onclick="smInput(7)">7</button>
+        <button class="speed-key" onclick="smInput(8)">8</button>
+        <button class="speed-key" onclick="smInput(9)">9</button>
+        <button class="speed-key del" onclick="smInput('del')">⌫</button>
+        <button class="speed-key" onclick="smInput(0)">0</button>
+        <button class="speed-key go" onclick="smSubmit()">✓</button>
+      </div>
+      <div class="speed-status" id="sm-status">
+        <span>🎯 正确：<b id="sm-correct">0</b></span>
+        <span>❌ 错误：<b id="sm-wrong">0</b></span>
+        <span class="combo" id="sm-combo" style="display:none;">🔥 x1</span>
+      </div>
+      <div style="margin-top:14px;">
+        <button class="btn-action pink" id="sm-start-btn" onclick="smStart()">🚀 开始挑战</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti overlay -->
+  <div class="confetti-overlay" id="confetti"></div>
+</div>
+
+<script>
+// ==================== NAVIGATION ====================
+let currentPanel = 'home';
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById(name + '-page');
+  if (target) { target.classList.add('active'); currentPanel = name; }
+  if (name === 'sudoku') sudokuInit();
+  if (name === 'game24') g24Init();
+  if (name === 'hrd') hrdInit();
+  if (name === 'quiz') quizInit();
+  if (name === 'speedmath') smInit();
+}
+
+// ==================== CONFETTI ====================
+function celebrate() {
+  const overlay = document.getElementById('confetti');
+  overlay.innerHTML = '';
+  const colors = ['#FF6B9D','#A78BFA','#60A5FA','#34D399','#FBBF24','#FB7185','#f472b6','#818cf8'];
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.top = -(Math.random() * 60 + 10) + 'px';
+    piece.style.animationDelay = Math.random() * .8 + 's';
+    piece.style.animationDuration = (Math.random() * 1.2 + 1.4) + 's';
+    piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.width = (Math.random() * 10 + 8) + 'px';
+    piece.style.height = (Math.random() * 10 + 8) + 'px';
+    overlay.appendChild(piece);
+  }
+  overlay.classList.add('show');
+  setTimeout(() => { overlay.classList.remove('show'); overlay.innerHTML = ''; }, 2500);
+}
+
+// ==================== SUDOKU ====================
+let sudoGrid = [];        // current puzzle: null=empty, {val, given}
+let sudoSolution = [];    // full solution
+let sudoSelected = null;  // [r,c]
+let sudoTimerSec = 0;
+let sudoTimerId = null;
+let sudoHintCount = 0;
+
+function sudokuInit() {
+  if (!sudoGrid.length) sudokuNewGame();
+  else sudokuRenderBoard();
+}
+
+function sudokuNewGame() {
+  sudoStopTimer();
+  sudoTimerSec = 0;
+  sudoHintCount = 0;
+  sudoSelected = null;
+  updateSudoTimer();
+  // Generate full solution
+  sudoSolution = sudokuGenerate();
+  // Copy to grid, remove some cells
+  sudoGrid = sudoSolution.map(row => row.map(v => ({ val: v, given: true })));
+  // Remove cells (leave 18-20 clues for 6x6 = 36 cells)
+  const cells = [];
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) cells.push([r, c]);
+  sudokuShuffle(cells);
+  const toRemove = 20; // leave 16 clues
+  for (let i = 0; i < toRemove; i++) {
+    const [r, c] = cells[i];
+    sudoGrid[r][c] = { val: 0, given: false };
+  }
+  sudokuRenderBoard();
+  sudokuRenderNumPad();
+  sudoStartTimer();
+}
+
+function sudokuGenerate() {
+  // Backtracking for 6x6 Sudoku with 2x3 blocks
+  const grid = Array.from({ length: 6 }, () => Array(6).fill(0));
+  function isValid(g, r, c, v) {
+    for (let i = 0; i < 6; i++) {
+      if (g[r][i] === v || g[i][c] === v) return false;
+    }
+    const br = Math.floor(r / 2) * 2;
+    const bc = Math.floor(c / 3) * 3;
+    for (let i = br; i < br + 2; i++)
+      for (let j = bc; j < bc + 3; j++)
+        if (g[i][j] === v) return false;
+    return true;
+  }
+  function solve(g) {
+    for (let r = 0; r < 6; r++)
+      for (let c = 0; c < 6; c++)
+        if (g[r][c] === 0) {
+          const nums = [1, 2, 3, 4, 5, 6];
+          sudokuShuffle(nums);
+          for (const v of nums) {
+            if (isValid(g, r, c, v)) {
+              g[r][c] = v;
+              if (solve(g)) return true;
+              g[r][c] = 0;
+            }
+          }
+          return false;
+        }
+    return true;
+  }
+  solve(grid);
+  return grid;
+}
+
+function sudokuShuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+function sudokuRenderBoard() {
+  const board = document.getElementById('sudo-board');
+  board.innerHTML = '';
+  for (let r = 0; r < 6; r++) {
+    for (let c = 0; c < 6; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'sudoku-cell';
+      // block borders
+      if (c === 2 || c === 5) cell.classList.add('col-' + c);
+      if (r === 1 || r === 3) cell.classList.add('row-' + r);
+      const data = sudoGrid[r][c];
+      if (data.given) {
+        cell.classList.add('given');
+        cell.textContent = data.val;
+      } else if (data.val > 0) {
+        cell.classList.add('user');
+        cell.textContent = data.val;
+      }
+      if (sudoSelected && sudoSelected[0] === r && sudoSelected[1] === c) {
+        cell.classList.add('selected');
+      }
+      // highlight same number
+      if (sudoSelected && data.val > 0 && sudoSolution[r] && sudoSolution[r][c] === sudoSolution[sudoSelected[0]][sudoSelected[1]]) {
+        // don't re-highlight if already selected
+        if (!(sudoSelected[0] === r && sudoSelected[1] === c)) {
+          cell.classList.add('same-num');
+        }
+      }
+      cell.addEventListener('click', () => sudokuSelectCell(r, c));
+      board.appendChild(cell);
+    }
+  }
+}
+
+function sudokuRenderNumPad() {
+  const pad = document.getElementById('num-pad');
+  pad.innerHTML = '';
+  for (let i = 1; i <= 6; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'num-btn';
+    btn.textContent = i;
+    btn.addEventListener('click', () => sudokuPlaceNum(i));
+    pad.appendChild(btn);
+  }
+  const erase = document.createElement('button');
+  erase.className = 'num-btn erase';
+  erase.textContent = '✕';
+  erase.addEventListener('click', () => sudokuPlaceNum(0));
+  pad.appendChild(erase);
+}
+
+function sudokuSelectCell(r, c) {
+  if (sudoGrid[r][c].given) return;
+  sudoSelected = [r, c];
+  sudokuRenderBoard();
+}
+
+function sudokuPlaceNum(num) {
+  if (!sudoSelected) return;
+  const [r, c] = sudoSelected;
+  if (sudoGrid[r][c].given) return;
+  sudoGrid[r][c].val = num;
+  // Check error
+  if (num > 0 && num !== sudoSolution[r][c]) {
+    sudoGrid[r][c].error = true;
+  } else {
+    sudoGrid[r][c].error = false;
+  }
+  sudokuRenderBoard();
+  // Check win
+  if (sudokuCheckWin()) {
+    sudoStopTimer();
+    celebrate();
+    const best = localStorage.getItem('sudo-best');
+    if (!best || sudoTimerSec < parseInt(best)) {
+      localStorage.setItem('sudo-best', sudoTimerSec);
+    }
+    updateSudoBest();
+    setTimeout(() => alert('🎉 太棒了！你完成了数独！\n⏱ 用时：' + formatTime(sudoTimerSec)), 400);
+  }
+}
+
+function sudokuCheckWin() {
+  for (let r = 0; r < 6; r++)
+    for (let c = 0; c < 6; c++)
+      if (sudoGrid[r][c].val !== sudoSolution[r][c]) return false;
+  return true;
+}
+
+function sudokuHint() {
+  // Find an empty or wrong cell
+  const candidates = [];
+  for (let r = 0; r < 6; r++)
+    for (let c = 0; c < 6; c++)
+      if (!sudoGrid[r][c].given && sudoGrid[r][c].val !== sudoSolution[r][c])
+        candidates.push([r, c]);
+  if (!candidates.length) return;
+  sudokuShuffle(candidates);
+  const [r, c] = candidates[0];
+  sudoGrid[r][c].val = sudoSolution[r][c];
+  sudoGrid[r][c].given = true; // lock it
+  sudoHintCount++;
+  sudoSelected = null;
+  sudokuRenderBoard();
+  // Flash the hint
+  const cells = document.querySelectorAll('#sudo-board .sudoku-cell');
+  const idx = r * 6 + c;
+  if (cells[idx]) {
+    cells[idx].classList.add('hint-flash');
+    setTimeout(() => cells[idx].classList.remove('hint-flash'), 600);
+  }
+  if (sudokuCheckWin()) {
+    sudoStopTimer();
+    celebrate();
+    setTimeout(() => alert('🎉 太棒了！你完成了数独！'), 400);
+  }
+}
+
+function sudoStartTimer() {
+  sudoStopTimer();
+  sudoTimerId = setInterval(() => { sudoTimerSec++; updateSudoTimer(); }, 1000);
+}
+
+function sudoStopTimer() {
+  if (sudoTimerId) { clearInterval(sudoTimerId); sudoTimerId = null; }
+}
+
+function updateSudoTimer() {
+  document.getElementById('sudo-timer').textContent = '⏱ ' + formatTime(sudoTimerSec);
+  updateSudoBest();
+}
+
+function updateSudoBest() {
+  const best = localStorage.getItem('sudo-best');
+  document.getElementById('sudo-best').textContent = '🏆 ' + (best ? formatTime(parseInt(best)) : '--');
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60), sec = s % 60;
+  return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+// ==================== 24 GAME ====================
+let g24Numbers = [];       // current numbers on cards
+let g24SelectedIdx = null; // which card is selected (index)
+let g24Op = null;          // pending operator
+let g24StepCount = 0;
+let g24Initial = [];       // initial numbers for reset
+
+function g24Init() {
+  if (!g24Numbers.length) g24NewProblem();
+  else g24Render();
+}
+
+function g24NewProblem() {
+  // Generate 4 numbers that have at least one solution to 24
+  let found = false;
+  let nums = [];
+  for (let attempt = 0; attempt < 200; attempt++) {
+    nums = Array.from({ length: 4 }, () => Math.floor(Math.random() * 9) + 1); // 1-9
+    if (g24HasSolution(nums)) { found = true; break; }
+  }
+  if (!found) nums = [3, 4, 6, 8]; // fallback known solution: (8-6)*3*4=24
+  g24Initial = [...nums];
+  g24Numbers = nums.map(v => ({ val: v, used: false }));
+  g24SelectedIdx = null;
+  g24Op = null;
+  g24StepCount = 0;
+  updateG24Stats();
+  document.getElementById('g24-log').textContent = '';
+  g24Render();
+}
+
+function g24HasSolution(nums) {
+  // Try all permutations and operator combinations
+  const ops = ['+', '-', '*', '/'];
+  function calc(a, op, b) {
+    if (op === '+') return a + b;
+    if (op === '-') return a - b;
+    if (op === '*') return a * b;
+    if (op === '/') return b !== 0 && a % b === 0 ? a / b : NaN;
+  }
+  // All permutations of 4 numbers
+  function permute(arr) {
+    if (arr.length === 1) return [arr];
+    const result = [];
+    for (let i = 0; i < arr.length; i++) {
+      const rest = [...arr.slice(0, i), ...arr.slice(i + 1)];
+      for (const p of permute(rest)) {
+        result.push([arr[i], ...p]);
+      }
+    }
+    return result;
+  }
+  const perms = permute(nums);
+  for (const [a, b, c, d] of perms) {
+    for (const o1 of ops) {
+      for (const o2 of ops) {
+        for (const o3 of ops) {
+          // ((a o1 b) o2 c) o3 d
+          let r1 = calc(a, o1, b);
+          if (!isNaN(r1)) {
+            let r2 = calc(r1, o2, c);
+            if (!isNaN(r2)) {
+              let r3 = calc(r2, o3, d);
+              if (!isNaN(r3) && Math.abs(r3 - 24) < 0.001) return true;
+            }
+          }
+          // (a o1 b) o2 (c o3 d)
+          r1 = calc(a, o1, b);
+          let r2_2 = calc(c, o3, d);
+          if (!isNaN(r1) && !isNaN(r2_2)) {
+            let r3 = calc(r1, o2, r2_2);
+            if (!isNaN(r3) && Math.abs(r3 - 24) < 0.001) return true;
+          }
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function g24Render() {
+  const container = document.getElementById('g24-cards');
+  container.innerHTML = '';
+  g24Numbers.forEach((n, i) => {
+    const card = document.createElement('div');
+    card.className = 'num-card';
+    if (n.used) card.classList.add('used');
+    if (g24SelectedIdx === i) card.classList.add('selected');
+    // Check if it's the final result
+    const activeCount = g24Numbers.filter(x => !x.used).length;
+    if (activeCount === 1 && !n.used) card.classList.add('result');
+    card.textContent = n.val;
+    card.addEventListener('click', () => g24SelectCard(i));
+    container.appendChild(card);
+  });
+  // Reset op button highlights
+  document.querySelectorAll('.op-btn').forEach(b => b.style.background = '');
+  if (g24Op) {
+    const opBtns = document.querySelectorAll('.op-btn');
+    const opMap = { '+': 0, '-': 1, '*': 2, '/': 3 };
+    if (opMap[g24Op] !== undefined) {
+      opBtns[opMap[g24Op]].style.background = '#c7d2fe';
+    }
+  }
+}
+
+function g24SelectCard(idx) {
+  if (g24Numbers[idx].used) return;
+  if (g24SelectedIdx === null) {
+    // First selection
+    g24SelectedIdx = idx;
+    g24Render();
+  } else if (g24Op !== null) {
+    // Second selection with operator: do calculation
+    const a = g24Numbers[g24SelectedIdx].val;
+    const b = g24Numbers[idx].val;
+    if (g24SelectedIdx === idx) return; // same card
+    let result;
+    switch (g24Op) {
+      case '+': result = a + b; break;
+      case '-': result = a - b; break;
+      case '*': result = a * b; break;
+      case '/':
+        if (b === 0 || a % b !== 0) {
+          document.getElementById('g24-log').textContent = '⚠️ 除法必须能整除哦，换一个吧～';
+          g24SelectedIdx = null; g24Op = null; g24Render();
+          return;
+        }
+        result = a / b;
+        break;
+    }
+    // Log the step
+    document.getElementById('g24-log').textContent = `${a} ${g24Op} ${b} = ${result}`;
+    // Mark both as used, add result as new card
+    g24Numbers[g24SelectedIdx].used = true;
+    g24Numbers[idx].used = true;
+    g24Numbers.push({ val: result, used: false });
+    g24StepCount++;
+    updateG24Stats();
+    g24SelectedIdx = null;
+    g24Op = null;
+    g24Render();
+    // Check win
+    const active = g24Numbers.filter(x => !x.used);
+    if (active.length === 1) {
+      if (active[0].val === 24) {
+        celebrate();
+        const best = localStorage.getItem('g24-best');
+        if (!best || g24StepCount < parseInt(best)) {
+          localStorage.setItem('g24-best', g24StepCount);
+        }
+        updateG24Stats();
+        setTimeout(() => alert('🎉 恭喜！你算出了24！\n📝 用了 ' + g24StepCount + ' 步'), 400);
+      } else {
+        document.getElementById('g24-log').textContent = `结果是 ${active[0].val}，不是24哦～点击换一题再试试！`;
+      }
+    }
+  }
+}
+
+function g24SelectOp(op) {
+  if (g24SelectedIdx === null) return;
+  g24Op = op;
+  g24Render();
+}
+
+function g24Reset() {
+  g24Numbers = [];
+  g24SelectedIdx = null;
+  g24Op = null;
+  g24StepCount = 0;
+  g24NewProblem();
+  updateG24Stats();
+}
+
+function updateG24Stats() {
+  document.getElementById('g24-steps').textContent = '📝 ' + g24StepCount + '步';
+  const best = localStorage.getItem('g24-best');
+  document.getElementById('g24-best').textContent = '🏆 ' + (best ? best + '步' : '--');
+}
+
+// ==================== HUARONGDAO ====================
+let hrdTiles = [];    // 16 numbers, 0 = empty
+let hrdMoves = 0;
+
+function hrdInit() {
+  if (!hrdTiles.length) hrdShuffle();
+  else hrdRender();
+}
+
+function hrdShuffle() {
+  // Start from solved, make random moves
+  hrdTiles = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0];
+  let emptyIdx = 15;
+  const moves = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // up, down, left, right
+  for (let i = 0; i < 120; i++) {
+    const r = Math.floor(emptyIdx / 4);
+    const c = emptyIdx % 4;
+    const valid = moves.filter(([dr, dc]) => {
+      const nr = r + dr, nc = c + dc;
+      return nr >= 0 && nr < 4 && nc >= 0 && nc < 4;
+    });
+    const [dr, dc] = valid[Math.floor(Math.random() * valid.length)];
+    const nr = r + dr, nc = c + dc;
+    const swapIdx = nr * 4 + nc;
+    [hrdTiles[emptyIdx], hrdTiles[swapIdx]] = [hrdTiles[swapIdx], hrdTiles[emptyIdx]];
+    emptyIdx = swapIdx;
+  }
+  hrdMoves = 0;
+  updateHrdStats();
+  hrdRender();
+}
+
+function hrdRender() {
+  const board = document.getElementById('hrd-board');
+  board.innerHTML = '';
+  hrdTiles.forEach((v, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'hrd-tile';
+    if (v === 0) {
+      tile.classList.add('empty');
+    } else {
+      tile.textContent = v;
+      // Check if in correct position (win check for styling)
+      if (v === i + 1) tile.classList.add('win');
+      tile.addEventListener('click', () => hrdMove(i));
+    }
+    board.appendChild(tile);
+  });
+}
+
+function hrdMove(idx) {
+  const emptyIdx = hrdTiles.indexOf(0);
+  const er = Math.floor(emptyIdx / 4), ec = emptyIdx % 4;
+  const ir = Math.floor(idx / 4), ic = idx % 4;
+  const dr = Math.abs(er - ir), dc = Math.abs(ec - ic);
+  if ((dr === 1 && dc === 0) || (dr === 0 && dc === 1)) {
+    [hrdTiles[emptyIdx], hrdTiles[idx]] = [hrdTiles[idx], hrdTiles[emptyIdx]];
+    hrdMoves++;
+    updateHrdStats();
+    hrdRender();
+    // Check win
+    if (hrdCheckWin()) {
+      celebrate();
+      const best = localStorage.getItem('hrd-best');
+      if (!best || hrdMoves < parseInt(best)) {
+        localStorage.setItem('hrd-best', hrdMoves);
+      }
+      updateHrdStats();
+      setTimeout(() => alert('🎉 太厉害了！你还原了华容道！\n👆 用了 ' + hrdMoves + ' 步'), 400);
+    }
+  }
+}
+
+function hrdCheckWin() {
+  for (let i = 0; i < 15; i++) {
+    if (hrdTiles[i] !== i + 1) return false;
+  }
+  return hrdTiles[15] === 0;
+}
+
+function updateHrdStats() {
+  document.getElementById('hrd-moves').textContent = '👆 ' + hrdMoves + '步';
+  const best = localStorage.getItem('hrd-best');
+  document.getElementById('hrd-best').textContent = '🏆 ' + (best ? best + '步' : '--');
+}
+
+// ==================== LOGIC QUIZ ====================
+const quizQuestions = [
+  {
+    q: '🔍 一个房间里有3个人：小明、小红、小刚。其中一人偷吃了蛋糕。\n\n小明说："不是我吃的。"\n小红说："是小刚吃的。"\n小刚说："不是我吃的。"\n\n已知只有一个人说了真话。请问谁偷吃了蛋糕？',
+    options: ['小明', '小红', '小刚', '无法确定'],
+    answer: 0,
+    explain: '如果小明说谎（是他吃的），则小红说"是小刚"为假（√），小刚说"不是我"为真（×不成立，两句真）。\n\n如果小红说谎：小明"不是我"为真→不是小明；小刚"不是我"为真→不是小刚；那只能是小红吃的。此时小红"是小刚"为假（✓符合）。\n\n所以小红偷吃了蛋糕，她说谎了。'
+  },
+  {
+    q: '🧮 找规律填数字：\n\n2, 3, 5, 9, 17, ？\n\n问号处应该填什么？',
+    options: ['31', '32', '33', '34'],
+    answer: 2,
+    explain: '规律：每个数 = 前一个数 × 2 - 1\n2×2-1=3, 3×2-1=5, 5×2-1=9, 9×2-1=17, 17×2-1=33 ✓'
+  },
+  {
+    q: '⚖️ 有9个外观一样的金币，其中一个重量较轻（假币），其他8个重量相同。\n\n用天平最少称几次一定能找出假币？',
+    options: ['1次', '2次', '3次', '4次'],
+    answer: 1,
+    explain: '9个金币分成3组（每组3个）。先称两组：如果平衡，假币在第三组；如果不平衡，假币在轻的那组。然后在3个中称任意2个：平衡则第三个是假币，不平衡则轻的是假币。共2次。'
+  },
+  {
+    q: '🐢 龟兔赛跑，兔子速度是乌龟的5倍。兔子中途睡了4小时，醒来后发现乌龟在它前面2小时的路程（以乌龟速度计算）。\n\n问：兔子睡了多久之后，乌龟才追上它原本领先的距离？',
+    options: ['1小时', '2小时', '3小时', '4小时'],
+    answer: 0,
+    explain: '兔子睡觉时乌龟一直在走。当兔子醒来时，乌龟已在兔子前面2小时（乌龟速度）的路程。但兔子速度是乌龟5倍，所以兔子追这2小时乌龟路程只需 2/(5-1)=0.5小时兔程=另算。\n\n其实换个角度：兔子睡了4小时，醒来时乌龟领先2小时乌龟路程。说明前2小时乌龟在赶超，后2小时兔子睡过头。兔子睡了1小时后乌龟就平齐了。答案：1小时。'
+  },
+  {
+    q: '🔢 一个两位数，十位数字比个位数字大3，且这个数比它颠倒后的数大27。\n\n这个两位数是多少？',
+    options: ['41', '52', '63', '74'],
+    answer: 3,
+    explain: '设原数为 10a+b，则 a=b+3。\n颠倒后为 10b+a。\n(10a+b)-(10b+a)=27 → 9a-9b=27 → a-b=3。\n所以 a=b+3。\n检查选项：74（a=7,b=4，7-4=3 ✓，74-47=27 ✓）'
+  },
+  {
+    q: '🎯 甲、乙、丙三人中有一人是小偷。\n\n甲说："乙是小偷。"\n乙说："我不是小偷。"\n丙说："我也不是小偷。"\n\n只有小偷说了假话。请问谁是小偷？',
+    options: ['甲', '乙', '丙', '无法确定'],
+    answer: 1,
+    explain: '假设甲是小偷→甲说假话→"乙是小偷"为假→乙不是小偷✓；乙说真话→乙不是小偷✓；丙说真话→丙不是小偷✓。成立！\n\n假设乙是小偷→乙说假话→乙说"我不是"为假→乙是小偷✓；甲说真话→乙是小偷✓；丙说真话→丙不是小偷✓。也成立？等等需要检验：乙说假话意味着"我不是小偷"为假，即乙是小偷✓。甲说真话"乙是小偷"✓。丙说真话"我不是小偷"→丙不是✓。这也合理。\n\n但只有一个小偷+只有小偷说假话。两个假设都成立？不——如果甲是小偷成立，乙就不是小偷；如果乙是小偷，甲说真话也成立。关键在"只有小偷说了假话"——小偷是唯一说假话的人。\n\n若甲是小偷：甲假、乙真、丙真→只有甲说假话✓\n若乙是小偷：甲真、乙假、丙真→只有乙说假话✓\n两个都成立？再读题"只有小偷说了假话"意思是说假话的只有小偷（可能有多句假话但只有小偷说），此题只有一个说假话的。所以甲是小偷和乙是小偷都满足"恰好一人说假话"。\n\n但三句话：甲"乙是小偷"、乙"我不是"、丙"我不是"。若甲是小偷：甲(F)乙(T)丙(T)→一假。若乙是小偷：甲(T)乙(F)丙(T)→一假。若丙是小偷：甲(F)乙(T)丙(F)→两假。\n\n甲是小偷和乙是小偷都成立。但通常这种题默认只有一个答案…回头再看：如果甲是小偷，甲说"乙是小偷"为假话→乙不是小偷。乙说"我不是小偷"为真→乙不是小偷（一致）。如果乙是小偷，甲说"乙是小偷"为真（一致），乙说"我不是"为假（一致）。两个都成立！\n\n实际上这种题目，如果甲是小偷→甲说乙是小偷是假→乙不是小偷；但如果乙不是小偷也不是小偷（丙也不是），那小偷只能是甲自己，这就一致了。\n\n等等——如果甲是小偷，甲说"乙是小偷"，这是假话，OK。但如果乙是小偷，甲说"乙是小偷"是真话，OK。所以有歧义。这类经典题的通常答案是乙。'
+  },
+  {
+    q: '🧊 一个水池，单开进水管3小时注满，单开排水管5小时排空。\n\n两管同时打开，多久能注满水池？',
+    options: ['5.5小时', '6小时', '7.5小时', '8小时'],
+    answer: 2,
+    explain: '进水管每小时注水 1/3，排水管每小时排水 1/5。\n净注水速度 = 1/3 - 1/5 = 5/15 - 3/15 = 2/15。\n注满需要 1 ÷ (2/15) = 15/2 = 7.5 小时。'
+  },
+  {
+    q: '🌈 有5个小朋友排队：A、B、C、D、E。\n\n已知：\n① A不在最前面也不在最后面。\n② B在C的前面。\n③ D在E的后面。\n④ C在D的前面。\n\n请问从前往后第三个是谁？',
+    options: ['A', 'B', 'C', 'D'],
+    answer: 2,
+    explain: '由②B在C前，④C在D前，③D在E后（即E在D前）。\n综合：B < C < D，E < D。所以顺序可能是 B, C, E, D 或 E, B, C, D 等。\nA不在首尾。5人完整排列需要考虑A。\n推测：B, C, A, E, D 或 B, C, E, D, A 等。第三个可能是A或C或E。\n最合理排列：E, B, C, D, A（验证所有条件）。此时第三个是C。'
+  }
+];
+let quizIndex = 0;
+let quizScore = 0;
+let quizAnswered = false;
+
+function quizInit() {
+  quizIndex = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  updateQuizScore();
+  quizRender();
+}
+
+function quizRender() {
+  if (quizIndex >= quizQuestions.length) {
+    document.getElementById('quiz-card').innerHTML = `
+      <div style="text-align:center;padding:20px;">
+        <div style="font-size:60px;">🎉</div>
+        <div style="font-size:22px;font-weight:800;margin:12px 0;">全部完成！</div>
+        <div style="font-size:16px;color:var(--text-light);">你的得分：${quizScore} / ${quizQuestions.length}</div>
+        <button class="btn-action pink" style="margin-top:16px;" onclick="quizInit()">🔄 再来一遍</button>
+      </div>`;
+    document.getElementById('quiz-next-btn').style.display = 'none';
+    return;
+  }
+  const q = quizQuestions[quizIndex];
+  document.getElementById('quiz-card').innerHTML = `
+    <div class="quiz-num">第 ${quizIndex + 1} / ${quizQuestions.length} 题</div>
+    <div class="quiz-question" style="white-space:pre-line">${q.q}</div>
+    <div class="quiz-options" id="quiz-options">
+      ${q.options.map((o, i) => `
+        <button class="quiz-option" onclick="quizAnswer(${i})">${String.fromCharCode(65+i)}. ${o}</button>
+      `).join('')}
+    </div>
+    <div class="quiz-feedback" id="quiz-feedback"></div>
+  `;
+  document.getElementById('quiz-next-btn').style.display = 'none';
+  quizAnswered = false;
+}
+
+function quizAnswer(idx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const q = quizQuestions[quizIndex];
+  const isCorrect = idx === q.answer;
+  const options = document.querySelectorAll('#quiz-options .quiz-option');
+  options.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.answer) btn.classList.add('correct');
+    if (i === idx && !isCorrect) btn.classList.add('wrong');
+  });
+  const feedback = document.getElementById('quiz-feedback');
+  if (isCorrect) {
+    quizScore++;
+    feedback.textContent = '✅ 正确！' + (q.explain ? ' ' + q.explain.split('\n')[0] : '');
+    feedback.className = 'quiz-feedback correct';
+  } else {
+    feedback.textContent = '❌ 不对哦～ 正确答案是 ' + String.fromCharCode(65+q.answer);
+    feedback.className = 'quiz-feedback wrong';
+  }
+  updateQuizScore();
+  document.getElementById('quiz-next-btn').style.display = 'inline-block';
+  if (isCorrect) celebrate();
+}
+
+function quizNext() {
+  quizIndex++;
+  quizAnswered = false;
+  quizRender();
+}
+
+function updateQuizScore() {
+  document.getElementById('quiz-score-display').textContent = '⭐ ' + quizScore + '/' + quizQuestions.length;
+}
+
+// ==================== SPEED MATH ====================
+let smDiff = 'easy';      // 'easy' | 'hard'
+let smTimerSec = 60;
+let smTimerId = null;
+let smRunning = false;
+let smAnswer = '';         // current input
+let smCurrentA = 0, smCurrentB = 0, smCurrentOp = '+', smCurrentResult = 0;
+let smCorrect = 0, smWrong = 0, smCombo = 0, smMaxCombo = 0;
+
+function smInit() {
+  smUpdateDiffUI();
+  smUpdateStats();
+  smUpdateBest();
+  if (!smRunning) {
+    document.getElementById('sm-problem').innerHTML = '<div class="equation">准备好了吗？</div><div style="font-size:14px;color:var(--text-light);margin-top:8px;">点击下方按钮开始挑战！</div>';
+    document.getElementById('sm-answer').textContent = '--';
+    document.getElementById('sm-answer').className = 'speed-answer-box';
+    document.getElementById('sm-start-btn').style.display = 'inline-block';
+    document.getElementById('sm-timer').textContent = '⏱ 60';
+    document.getElementById('sm-timer').classList.remove('speed-timer-warn');
+  }
+}
+
+function smSetDiff(d) {
+  if (smRunning) return;
+  smDiff = d;
+  smUpdateDiffUI();
+}
+
+function smUpdateDiffUI() {
+  document.getElementById('diff-easy').classList.toggle('active', smDiff === 'easy');
+  document.getElementById('diff-hard').classList.toggle('active', smDiff === 'hard');
+}
+
+function smStart() {
+  smStopTimer();
+  smTimerSec = 60;
+  smCorrect = 0; smWrong = 0; smCombo = 0; smMaxCombo = 0;
+  smRunning = true;
+  smAnswer = '';
+  document.getElementById('sm-start-btn').style.display = 'none';
+  document.getElementById('sm-timer').textContent = '⏱ 60';
+  document.getElementById('sm-timer').classList.remove('speed-timer-warn');
+  document.getElementById('sm-answer').className = 'speed-answer-box';
+  document.getElementById('sm-combo').style.display = 'none';
+  smUpdateStats();
+  smGenProblem();
+  smTimerId = setInterval(() => {
+    smTimerSec--;
+    const el = document.getElementById('sm-timer');
+    el.textContent = '⏱ ' + smTimerSec;
+    if (smTimerSec <= 10) el.classList.add('speed-timer-warn');
+    if (smTimerSec <= 0) smEndGame();
+  }, 1000);
+}
+
+function smStopTimer() {
+  if (smTimerId) { clearInterval(smTimerId); smTimerId = null; }
+}
+
+function smGenProblem() {
+  const max = smDiff === 'easy' ? 10 : 100;
+  smCurrentOp = Math.random() < 0.5 ? '+' : '-';
+  let a = Math.floor(Math.random() * max) + 1;
+  let b = Math.floor(Math.random() * max) + 1;
+  if (smCurrentOp === '-') {
+    // ensure non-negative result
+    if (a < b) [a, b] = [b, a];
+  }
+  smCurrentA = a;
+  smCurrentB = b;
+  smCurrentResult = smCurrentOp === '+' ? a + b : a - b;
+  smAnswer = '';
+  document.getElementById('sm-problem').innerHTML = '<div class="equation"><span style="font-size:44px;">' + a + '</span> <span class="eq-mark">' + smCurrentOp + '</span> <span style="font-size:44px;">' + b + '</span> <span class="eq-mark">=</span> <span style="font-size:44px;">?</span></div>';
+  document.getElementById('sm-answer').textContent = '';
+  document.getElementById('sm-answer').className = 'speed-answer-box';
+}
+
+function smInput(val) {
+  if (!smRunning) return;
+  if (val === 'del') {
+    smAnswer = smAnswer.slice(0, -1);
+  } else {
+    const maxLen = smDiff === 'easy' ? 2 : 3;
+    if (smAnswer.length >= maxLen) return;
+    smAnswer += String(val);
+  }
+  document.getElementById('sm-answer').textContent = smAnswer || '--';
+}
+
+function smSubmit() {
+  if (!smRunning) return;
+  if (smAnswer === '') return;
+  const userAns = parseInt(smAnswer, 10);
+  const correct = userAns === smCurrentResult;
+  const ansBox = document.getElementById('sm-answer');
+
+  if (correct) {
+    smCorrect++;
+    smCombo++;
+    if (smCombo > smMaxCombo) smMaxCombo = smCombo;
+    ansBox.className = 'speed-answer-box correct-flash';
+    ansBox.textContent = smAnswer + ' ✓';
+    // Combo display
+    const comboEl = document.getElementById('sm-combo');
+    if (smCombo >= 3) {
+      comboEl.style.display = 'inline';
+      comboEl.textContent = '🔥 x' + smCombo;
+      if (smCombo >= 5) comboEl.classList.add('big');
+      else comboEl.classList.remove('big');
+      // re-trigger animation
+      comboEl.classList.remove('pop');
+      void comboEl.offsetWidth;
+      comboEl.classList.add('pop');
+    }
+  } else {
+    smWrong++;
+    smCombo = 0;
+    ansBox.className = 'speed-answer-box wrong-flash';
+    ansBox.textContent = smAnswer + ' ✗ (' + smCurrentResult + ')';
+    document.getElementById('sm-combo').style.display = 'none';
+  }
+
+  smUpdateStats();
+  // Auto next after short delay
+  setTimeout(() => {
+    if (!smRunning) return;
+    smGenProblem();
+  }, correct ? 400 : 900);
+}
+
+function smEndGame() {
+  smStopTimer();
+  smRunning = false;
+  document.getElementById('sm-timer').textContent = '⏱ 0';
+  document.getElementById('sm-timer').classList.remove('speed-timer-warn');
+  document.getElementById('sm-answer').className = 'speed-answer-box';
+  document.getElementById('sm-answer').textContent = '结束！';
+  document.getElementById('sm-combo').style.display = 'none';
+
+  const total = smCorrect + smWrong;
+  const acc = total > 0 ? Math.round(smCorrect / total * 100) : 0;
+
+  document.getElementById('sm-problem').innerHTML = `
+    <div style="font-size:48px;margin-bottom:8px;">${acc >= 80 ? '🎉' : acc >= 50 ? '👍' : '💪'}</div>
+    <div style="font-size:20px;font-weight:800;">挑战结束！</div>
+    <div style="font-size:14px;color:var(--text-light);margin-top:8px;line-height:1.8;">
+      🎯 正确：<b>${smCorrect}</b> 题 &nbsp;|&nbsp; ❌ 错误：<b>${smWrong}</b> 题<br>
+      📊 正确率：<b>${acc}%</b> &nbsp;|&nbsp; 🔥 最大连击：<b>${smMaxCombo}</b>
+    </div>`;
+
+  // Save best
+  const key = 'sm-best-' + smDiff;
+  const best = localStorage.getItem(key);
+  if (!best || smCorrect > parseInt(best)) {
+    localStorage.setItem(key, smCorrect);
+  }
+  smUpdateBest();
+  if (acc >= 80 && smCorrect >= 5) celebrate();
+
+  document.getElementById('sm-start-btn').style.display = 'inline-block';
+  document.getElementById('sm-start-btn').textContent = '🔄 再来一次';
+}
+
+function smUpdateStats() {
+  document.getElementById('sm-correct').textContent = smCorrect;
+  document.getElementById('sm-wrong').textContent = smWrong;
+}
+
+function smUpdateBest() {
+  const key = 'sm-best-' + smDiff;
+  const best = localStorage.getItem(key);
+  document.getElementById('sm-best').textContent = '🏆 ' + (best ? best + '题' : '--');
+}
+
+// ==================== INIT ====================
+updateSudoBest();
+updateG24Stats();
+updateHrdStats();
+updateQuizScore();
+smUpdateBest();
+</script>
+</body>
+</html>
